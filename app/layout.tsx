@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Memory Bank",
-  description: "Find and reuse your team's past work when a new client request arrives.",
+  description: "Compare past form builds and QA notes before starting a new investor form. A fictional Kestrel Forms demo.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

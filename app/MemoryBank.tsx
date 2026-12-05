@@ -1,105 +1,119 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "./CaseDrawer.tsx";
 import type { AnalyzeResult, Cited, Difference, PastCase } from "@/lib/types.ts";
 
-interface Sample {
-  label: string;
-  text: string;
-}
+const LABEL = {
+  "strong precedent": "Found a closely related case",
+  "partial precedent": "Found something partly similar",
+  "no precedent": "No similar case in this library",
+};
+const pct = (value: number) => `${Math.round(value * 100)}%`;
 
-const STEPS = ["Reading the request", "Searching past cases", "Comparing with the closest ones", "Writing the briefing"];
-const VERDICT_CLASS = { "strong precedent": "strong", "partial precedent": "partial", "no precedent": "none" } as const;
-const VERDICT_LABEL = {
-  "strong precedent": "We have done this before",
-  "partial precedent": "We have done something close",
-  "no precedent": "No real precedent in our history",
-} as const;
-
-export default function MemoryBank({ cases, samples }: { cases: PastCase[]; samples: Sample[] }) {
+export default function MemoryBank({
+  cases,
+  samples,
+}: {
+  cases: PastCase[];
+  samples: { label: string; text: string }[];
+}) {
   const byId = useMemo(() => new Map(cases.map((c) => [c.id, c])), [cases]);
   const [text, setText] = useState("");
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(0);
+  const running = useRef(false);
   const [open, setOpen] = useState<{ id: string; highlight?: string } | null>(null);
   const [votes, setVotes] = useState<Record<string, boolean>>({});
-  const [rankChanged, setRankChanged] = useState("");
+  const pendingVotes = useRef(new Set<string>());
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [voteMessages, setVoteMessages] = useState<Record<string, string>>({});
+  const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!loading) return;
-    setStep(0);
-    const timers = [700, 1600, 2600].map((ms, i) => setTimeout(() => setStep(i + 1), ms));
-    return () => timers.forEach(clearTimeout);
-  }, [loading]);
+    if (result) resultRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+  }, [result]);
 
-  const run = useCallback(
-    async (input: string, opts: { keepVotes?: boolean } = {}) => {
-      setLoading(true);
-      setError("");
-      if (!opts.keepVotes) {
-        setVotes({});
-        setRankChanged("");
-      }
-      const before = result?.matches.map((m) => m.caseId).join(",");
-      try {
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text: input }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Something went wrong");
-        if (opts.keepVotes && before) {
-          const after = (data as AnalyzeResult).matches.map((m) => m.caseId).join(",");
-          setRankChanged(after !== before ? "Ranking updated with your feedback." : "Same order: the signal was not strong enough to move it yet.");
-        }
-        setResult(data);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [result],
-  );
+  async function run(input: string) {
+    if (running.current || pendingVotes.current.size) return;
+    running.current = true;
+    setLoading(true);
+    setResult(null);
+    setError("");
+    setVotes({});
+    setVoteMessages({});
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: input }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not prepare the comparison.");
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      running.current = false;
+      setLoading(false);
+    }
+  }
 
   async function vote(caseId: string, useful: boolean) {
-    if (!result) return;
-    setVotes((v) => ({ ...v, [caseId]: useful }));
-    await fetch("/api/feedback", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ caseId, workType: result.profile.type, useful }),
-    });
+    if (!result || pendingVotes.current.has(caseId) || votes[caseId] !== undefined) return;
+    pendingVotes.current.add(caseId);
+    setPending((v) => ({ ...v, [caseId]: true }));
+    setVoteMessages((v) => ({ ...v, [caseId]: "Sending…" }));
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caseId, workType: result.profile.type, useful }),
+      });
+      if (!res.ok) throw new Error("Feedback was not saved. Please try again.");
+      const data = await res.json();
+      setVotes((v) => ({ ...v, [caseId]: useful }));
+      setVoteMessages((v) => ({
+        ...v,
+        [caseId]:
+          data.backend === "memory"
+            ? "Received for now. It is lost when the server restarts."
+            : "Feedback saved. It may affect later case suggestions.",
+      }));
+    } catch {
+      setVoteMessages((v) => ({ ...v, [caseId]: "Feedback was not saved. Please try again." }));
+    } finally {
+      pendingVotes.current.delete(caseId);
+      setPending((v) => ({ ...v, [caseId]: false }));
+    }
   }
 
   const Cite = ({ id }: { id: string }) => {
-    const caseId = id.split("#")[0];
-    if (!byId.has(caseId)) return null;
+    const c = byId.get(id.split("#")[0]);
+    if (!c) return null;
+    const entry = c.timeline.find((e) => e.id === id);
+    const label = entry ? `${entry.source} · ${entry.date}` : `Case notes · ${c.id}`;
     return (
-      <button className="cite" title={`Open source ${id}`} aria-label={`Source ${id}`} onClick={() => setOpen({ id: caseId, highlight: id.includes("#") ? id : undefined })}>
-        {id}
+      <button
+        className="cite"
+        title={`${c.title}: ${label}`}
+        onClick={() => setOpen({ id: c.id, highlight: entry?.id })}
+      >
+        {label}
       </button>
     );
   };
-  const Cites = ({ ids }: { ids: string[] }) => (
-    <>
-      {ids.map((id) => (
-        <Cite key={id} id={id} />
-      ))}
-    </>
-  );
-  const CitedList = ({ items, ordered }: { items: Cited[]; ordered?: boolean }) => {
+  const CitedList = ({ items, ordered = false }: { items: Cited[]; ordered?: boolean }) => {
     const Tag = ordered ? "ol" : "ul";
     return (
       <Tag className="cited">
-        {items.map((it, i) => (
+        {items.map((item, i) => (
           <li key={i}>
-            {it.text}
-            <Cites ids={it.cites} />
+            {item.text}
+            {item.cites.map((id) => (
+              <Cite key={id} id={id} />
+            ))}
           </li>
         ))}
       </Tag>
@@ -107,230 +121,292 @@ export default function MemoryBank({ cases, samples }: { cases: PastCase[]; samp
   };
 
   const b = result?.briefing;
-  const p = result?.profile;
+  const hasCase = b && b.verdict !== "no precedent";
+  const closest = hasCase && result ? byId.get(result.matches[0]?.caseId) : undefined;
+  const reuse = hasCase ? b.reuse[0] : undefined;
+  const busy = loading || Object.values(pending).some(Boolean);
 
   return (
     <>
-      <h1>A new request came in. Have we done this before?</h1>
-      <p className="lede">
-        Paste the client&apos;s request. Memory Bank finds similar past cases in your team&apos;s history, shows how they
-        really went, what is different this time, and what you can reuse. Every statement links to its source.
-      </p>
+      <div className="intro">
+        <p className="eyebrow">Kestrel Forms · fictional team</p>
+        <h1>Start a new form with past work in view.</h1>
+        <p className="lede">
+          Memory Bank finds past work to help you turn subscription booklets into online investor forms and check them.
+        </p>
+        <ol className="use-steps">
+          <li>
+            <b>1. Describe the request</b>
+            <span>Paste a note or try an example.</span>
+          </li>
+          <li>
+            <b>2. Compare past work</b>
+            <span>See what went wrong and what may help.</span>
+          </li>
+          <li>
+            <b>3. Open the sources</b>
+            <span>Check the notes before using a suggestion.</span>
+          </li>
+        </ol>
+        <p className="demo-label">Made-up demo data. It does not describe any real company&apos;s process.</p>
+      </div>
 
-      <section className="panel stack">
+      <section className="panel stack" aria-label="Describe new work">
+        <label htmlFor="request" className="input-label">
+          What do you need to build or check?
+        </label>
         <textarea
+          id="request"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="e.g. “We are moving off HubSpot and need 80k contacts in Kestrel by month-end…”"
-          aria-label="New client request"
+          disabled={loading}
+          maxLength={4000}
+          placeholder="For example: Our lawyer sent a new booklet halfway through the build. Two company questions changed. Can we still finish on Friday?"
         />
+        <div className="samples">
+          <span className="small muted">Try an example:</span>
+          {samples.map((s) => (
+            <button
+              key={s.label}
+              className="chip"
+              disabled={busy}
+              onClick={() => {
+                setText(s.text);
+                void run(s.text);
+              }}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
         <div className="row spread">
-          <div className="samples">
-            <span className="small muted">Try:</span>
-            {samples.map((s) => (
-              <button
-                key={s.label}
-                className="chip"
-                onClick={() => {
-                  setText(s.text);
-                  run(s.text);
-                }}
-                disabled={loading}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <button className="btn" disabled={loading || text.trim().length < 15} onClick={() => run(text)}>
-            {loading ? "Searching…" : "Find past work"}
+          <span className="small muted">Include investor types, booklet version and deadline if you know them.</span>
+          <button className="btn" disabled={busy || text.trim().length < 15} onClick={() => void run(text)}>
+            {loading ? "Looking for past work…" : "Find past work"}
           </button>
         </div>
         {loading && (
-          <div className="steps" aria-live="polite">
-            {STEPS.map((s, i) => (
-              <span key={s} className={i < step ? "done" : i === step ? "on" : ""}>
-                {s}
-              </span>
-            ))}
+          <p className="small muted" role="status">
+            Looking for past cases and preparing a comparison. This can take a little time.
+          </p>
+        )}
+        {error && (
+          <div className="error" role="alert">
+            {error} <a href="/cases">Browse cases</a>
           </div>
         )}
-        {error && <div className="error">{error}</div>}
       </section>
 
-      {result && b && p && (
-        <div className="grid">
-          <div className="stack">
-            <section className={`panel verdict ${VERDICT_CLASS[b.verdict]}`}>
-              <div className="row spread">
-                <h2 style={{ margin: 0 }}>{VERDICT_LABEL[b.verdict]}</h2>
-                <span className="small muted">top match {(result.matches[0].score * 100).toFixed(0)}%</span>
-              </div>
-              <p style={{ margin: "8px 0 0", fontSize: 16 }}>{b.headline}</p>
-              <div className="profile">
-                <span className="badge ghost">{p.type}</span>
-                {p.systems.map((s) => (
-                  <span key={s} className="badge ghost">
-                    {s}
-                  </span>
-                ))}
-                {p.volume && (
-                  <span className="badge ghost">
-                    {p.volume.toLocaleString("en-US")} {p.volumeUnit}
-                  </span>
+      {result && b && (
+        <div ref={resultRef} className="results stack" aria-live="polite">
+          <section
+            className={`panel verdict ${b.verdict === "strong precedent" ? "strong" : b.verdict === "partial precedent" ? "partial" : "none"}`}
+          >
+            <p className="eyebrow">{LABEL[b.verdict]}</p>
+            <h2 className="glance-title">At a glance</h2>
+            <div className="glance-grid">
+              <div>
+                <h3>Closest past case</h3>
+                {closest ? (
+                  <>
+                    <button className="text-link" onClick={() => setOpen({ id: closest.id })}>
+                      {closest.title}
+                    </button>
+                    <p className="small muted">
+                      {closest.estimateDays} working days planned · {closest.actualDays} used ·{" "}
+                      {closest.outcome.toLowerCase()}
+                    </p>
+                  </>
+                ) : (
+                  <p>No close case to rely on here. Clarify the request before planning.</p>
                 )}
-                {p.deadlineDays && <span className="badge ghost">{p.deadlineDays} days</span>}
-                {p.languages?.map((l) => (
-                  <span key={l} className="badge ghost">
-                    {l}
-                  </span>
-                ))}
-                {p.region && <span className="badge ghost">{p.region}</span>}
               </div>
-            </section>
-
-            {b.howItWent.length > 0 && (
-              <section className="panel">
-                <h2>How similar cases went</h2>
-                <CitedList items={b.howItWent} />
-              </section>
-            )}
-
-            {b.differences.length > 0 && (
-              <section className="panel">
-                <h2>What&apos;s different this time</h2>
-                <DiffTable diffs={b.differences} />
-              </section>
-            )}
-
-            {b.plan.length > 0 && (
-              <section className="panel">
-                <h2>Starter plan</h2>
-                <CitedList items={b.plan} ordered />
-              </section>
-            )}
-
-            {b.reuse.length > 0 && (
-              <section className="panel">
-                <h2>Reuse instead of rebuilding</h2>
-                <ul className="cited">
-                  {b.reuse.map((r) => (
-                    <li key={r.artifact}>
-                      <b>{r.artifact}</b> from <Cite id={r.fromCase} />
-                      <div className="small muted">{r.why}</div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {b.lessons.length > 0 && (
-              <section className="panel">
-                <h2>Lessons the team already paid for</h2>
-                <ul className="cited">
-                  {b.lessons.map((l, i) => (
-                    <li key={i}>
-                      {l.text}
-                      <Cites ids={l.cites} />
-                      {l.personLeft && (
-                        <div className="small" style={{ marginTop: 2 }}>
-                          <span className="badge left">from {l.from}, who has left</span>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {b.openQuestions.length > 0 && (
-              <section className="panel">
-                <h2>Ask before you start</h2>
-                <ul className="cited">
-                  {b.openQuestions.map((q) => (
-                    <li key={q}>{q}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <p className="footnote">
-              Retrieval and differences are computed in code; the AI ({result.model}) only writes the briefing from the
-              cases shown. {result.droppedCitations > 0
-                ? `${result.droppedCitations} unsupported citation(s) or claim(s) were removed before display.`
-                : "Every citation was checked against the case library."}{" "}
-              {result.cached ? "Served from cache." : `Took ${(Object.values(result.timingsMs).reduce((a, x) => a + x, 0) / 1000).toFixed(1)}s.`}
+              <div>
+                <h3>What you may reuse</h3>
+                {reuse ? (
+                  <>
+                    <p>
+                      {reuse.artifact}
+                      <Cite id={reuse.fromCase} />
+                    </p>
+                    <p className="small muted">{reuse.why}</p>
+                  </>
+                ) : (
+                  <p>No reusable item suggested for this request.</p>
+                )}
+              </div>
+              <div>
+                <h3>Check before starting</h3>
+                <p>
+                  {b.openQuestions[0] ||
+                    (hasCase && b.differences[0]?.note) ||
+                    "Confirm the current booklet and test the affected investor paths."}
+                </p>
+              </div>
+            </div>
+            <p className="small muted">
+              Suggestions need review. Open the source notes and compare them with your current booklet.
             </p>
-          </div>
+          </section>
 
-          <aside className="stack">
+          {b.openQuestions.length > 0 && (
             <section className="panel">
-              <h2>Similar past cases</h2>
-              {result.matches.map((m) => {
-                const c = byId.get(m.caseId)!;
-                return (
-                  <div key={m.caseId} className="match">
-                    <div className="row spread">
-                      <span className="mono small muted">{c.id}</span>
-                      <OutcomeBadge c={c} />
-                    </div>
-                    <h3>
-                      <button onClick={() => setOpen({ id: c.id })}>{c.title}</button>
-                    </h3>
-                    <div className="bar" title={`${(m.score * 100).toFixed(0)}% match`}>
-                      <span style={{ width: `${Math.round(m.score * 100)}%` }} />
-                    </div>
-                    <div className="signals" title="How the match score is built">
-                      <span>meaning {pct(m.signals.semantic)}</span>
-                      <span>words {pct(m.signals.keyword)}</span>
-                      <span>facts {pct(m.signals.attributes)}</span>
-                      <span>team {m.signals.feedback >= 0 ? "+" : ""}{(m.signals.feedback * 100).toFixed(0)}</span>
-                    </div>
-                    <div className="small" style={{ marginTop: 6 }}>
-                      Owner: <PersonName p={c.owner} /> · {c.estimateDays}d planned → {c.actualDays}d
-                    </div>
-                    {m.matchedOn.length > 0 && (
-                      <ul className="reasons muted">
-                        {m.matchedOn.map((r) => (
-                          <li key={r}>{r}</li>
+              <h2>{hasCase ? "Ask before you start" : "Clarify the request first"}</h2>
+              <ul className="cited">
+                {b.openQuestions.map((q) => (
+                  <li key={q}>{q}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {hasCase && (
+            <details className="review-details">
+              <summary>Review the comparison and source notes</summary>
+              <div className="grid">
+                <div className="stack">
+                  <section className="panel">
+                    <h2>Draft summary</h2>
+                    <p>{b.headline}</p>
+                    <p className="small muted">
+                      This AI summary has no source links. Check it against the notes below.
+                    </p>
+                  </section>
+                  {b.howItWent.length > 0 && (
+                    <section className="panel">
+                      <h2>How the past work went</h2>
+                      <CitedList items={b.howItWent} />
+                    </section>
+                  )}
+                  {b.differences.length > 0 && (
+                    <section className="panel">
+                      <h2>What needs a fresh check</h2>
+                      <DiffTable diffs={b.differences} />
+                    </section>
+                  )}
+                  {b.plan.length > 0 && (
+                    <section className="panel">
+                      <h2>Suggested next steps</h2>
+                      <CitedList items={b.plan} ordered />
+                    </section>
+                  )}
+                  {b.reuse.length > 0 && (
+                    <section className="panel">
+                      <h2>Past work to review for reuse</h2>
+                      <p className="small muted">
+                        These are descriptions from case notes. Files are not attached to this demo.
+                      </p>
+                      <ul className="cited">
+                        {b.reuse.map((r) => (
+                          <li key={`${r.fromCase}-${r.artifact}`}>
+                            <b>{r.artifact}</b>
+                            <Cite id={r.fromCase} />
+                            <div>{r.why}</div>
+                          </li>
                         ))}
                       </ul>
-                    )}
-                    <div className="vote">
-                      <span className="muted">Useful for this?</span>
-                      <button className={votes[c.id] === true ? "picked" : ""} onClick={() => vote(c.id, true)} aria-label="Useful">
-                        👍
-                      </button>
-                      <button className={votes[c.id] === false ? "picked" : ""} onClick={() => vote(c.id, false)} aria-label="Not useful">
-                        👎
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              {Object.keys(votes).length > 0 && (
-                <div className="row" style={{ marginTop: 12 }}>
-                  <button className="chip" onClick={() => run(text, { keepVotes: true })} disabled={loading}>
-                    Re-rank with feedback
-                  </button>
-                  {rankChanged && <span className="small muted">{rankChanged}</span>}
+                    </section>
+                  )}
+                  {b.lessons.length > 0 && (
+                    <section className="panel">
+                      <h2>Lessons saved in the notes</h2>
+                      <ul className="cited">
+                        {b.lessons.map((l, i) => (
+                          <li key={i}>
+                            {l.text}
+                            {l.cites.map((id) => (
+                              <Cite key={id} id={id} />
+                            ))}
+                            {l.personLeft && (
+                              <div className="small muted">From {l.from}, who has left Kestrel Forms.</div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
                 </div>
-              )}
-              <p className="footnote">
-                Feedback is shared by the team: future requests of the same type rank useful cases higher.
-              </p>
-            </section>
-          </aside>
+                <aside className="panel">
+                  <h2>Past cases to inspect</h2>
+                  {result.matches.map((m) => {
+                    const c = byId.get(m.caseId);
+                    if (!c) return null;
+                    return (
+                      <div key={c.id} className="match">
+                        <div className="row spread">
+                          <span className="small muted">{c.id}</span>
+                          <OutcomeBadge c={c} />
+                        </div>
+                        <h3>
+                          <button onClick={() => setOpen({ id: c.id })}>{c.title}</button>
+                        </h3>
+                        <p className="small">
+                          Owner: <PersonName p={c.owner} />
+                          <br />
+                          {c.estimateDays} working days planned · {c.actualDays} used
+                        </p>
+                        <div className="vote">
+                          <span>Useful for this request?</span>
+                          {[true, false].map((value) => (
+                            <button
+                              key={String(value)}
+                              className={votes[c.id] === value ? "picked" : ""}
+                              disabled={pending[c.id] || votes[c.id] !== undefined}
+                              onClick={() => void vote(c.id, value)}
+                            >
+                              {value ? "Yes" : "No"}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="small muted" role="status">
+                          {voteMessages[c.id]}
+                        </p>
+                      </div>
+                    );
+                  })}
+                  <p className="footnote">
+                    Feedback may adjust later suggestions. In the live demo it is stored in server memory and is lost on
+                    restart.
+                  </p>
+                </aside>
+              </div>
+            </details>
+          )}
+
+          <details className="panel technical">
+            <summary>Technical details</summary>
+            <p className="small">
+              Source checks only confirm that cited ids exist in the selected cases. They do not check that the text is
+              supported. {result.droppedCitations} source references or items removed.
+            </p>
+            <p className="small">
+              Model: {result.model}.{" "}
+              {result.cached
+                ? "Served from cache."
+                : `Processing time: ${(Object.values(result.timingsMs).reduce((a, n) => a + n, 0) / 1000).toFixed(1)} seconds.`}
+            </p>
+            <p className="small">Extracted request: {JSON.stringify(result.profile)}</p>
+            {result.matches.map((m) => (
+              <div key={m.caseId} className="technical-match">
+                <b>{m.caseId}</b> · score {pct(m.score)}
+                <div className="signals">
+                  <span>meaning {pct(m.signals.semantic)}</span>
+                  <span>words {pct(m.signals.keyword)}</span>
+                  <span>facts {pct(m.signals.attributes)}</span>
+                  <span>feedback {pct(m.signals.feedback)}</span>
+                </div>
+                <p className="small muted">{m.matchedOn.join(" · ")}</p>
+              </div>
+            ))}
+          </details>
         </div>
       )}
-
       {open && byId.get(open.id) && (
         <CaseDrawer c={byId.get(open.id)!} highlight={open.highlight} onClose={() => setOpen(null)} />
       )}
     </>
   );
 }
-
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function DiffTable({ diffs }: { diffs: Difference[] }) {
   const order = { high: 0, medium: 1, low: 2 };
@@ -340,11 +416,11 @@ function DiffTable({ diffs }: { diffs: Difference[] }) {
       <table className="diff">
         <thead>
           <tr>
-            <th>Risk</th>
-            <th>What</th>
-            <th>Last time</th>
-            <th>This time</th>
-            <th>So what</th>
+            <th>Concern level</th>
+            <th>What changed</th>
+            <th>In the past case</th>
+            <th>In this request</th>
+            <th>What to check</th>
           </tr>
         </thead>
         <tbody>
@@ -355,7 +431,6 @@ function DiffTable({ diffs }: { diffs: Difference[] }) {
               </td>
               <td>
                 <b>{d.dimension}</b>
-                {d.source === "ai" && <div className="small muted">AI-spotted</div>}
               </td>
               <td>{d.before}</td>
               <td>{d.now}</td>
@@ -370,12 +445,15 @@ function DiffTable({ diffs }: { diffs: Difference[] }) {
             <div className="row">
               <span className={`badge ${d.risk}`}>{d.risk}</span>
               <b>{d.dimension}</b>
-              {d.source === "ai" && <span className="small muted">AI-spotted</span>}
             </div>
-            <div className="small" style={{ marginTop: 4 }}>
-              {d.before} → <b>{d.now}</b>
-            </div>
-            <div className="small muted">{d.note}</div>
+            <p>
+              <span className="muted">Past case:</span> {d.before}
+              <br />
+              <span className="muted">This request:</span> {d.now}
+            </p>
+            <p>
+              <b>Check:</b> {d.note}
+            </p>
           </div>
         ))}
       </div>

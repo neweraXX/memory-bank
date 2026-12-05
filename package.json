@@ -8,7 +8,9 @@
     "index": "node scripts/build-index.ts",
     "typecheck": "tsc --noEmit",
     "eval": "node scripts/eval.ts",
-    "precompute": "node scripts/precompute.ts"
+    "precompute": "node scripts/precompute.ts",
+    "check:index": "node scripts/check-index.ts",
+    "test": "node --test tests/*.test.ts"
   },
   "type": "module",
   "dependencies": {

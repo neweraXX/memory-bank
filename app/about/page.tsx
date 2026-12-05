@@ -2,76 +2,92 @@ export const metadata = { title: "How it works · Memory Bank" };
 
 export default function About() {
   return (
-    <article className="stack" style={{ maxWidth: 820 }}>
-      <h1>How it works</h1>
+    <article className="stack about">
+      <p className="eyebrow">From booklet to form</p>
+      <h1>Find the past work. Check what still fits.</h1>
       <p className="lede">
-        Teams re-solve problems they have already solved because past work is buried in tickets, mailboxes and the
-        heads of people who have left. The useful question is not only “what did we do before?” but{" "}
-        <b>“how did it go, and what is different this time?”</b>
+        A new booklet arrives. A lawyer sends another version. An investor cannot reach signing. The useful notes may be
+        in an old ticket, an email or a chat with someone who has left.
       </p>
-
+      <p className="demo-label">Made-up demo data. It does not describe any real company&apos;s process.</p>
       <section className="panel">
-        <h2>The pipeline</h2>
+        <h2>What Memory Bank helps you do</h2>
         <ol className="cited">
           <li>
-            <b>Profile the request.</b> An LLM turns free text into fields a teammate would check first: kind of work,
-            systems, volume, deadline, data languages, region.
+            <b>Describe the work.</b> Paste the request. Include the booklet version, investor types and deadline if you
+            know them.
           </li>
           <li>
-            <b>Hybrid retrieval.</b> Each past case is scored on four signals: meaning (embeddings), exact words (BM25,
-            for names like “SCIM” or “NetSuite”), structured facts (same work type, same systems, non-English data), and
-            team feedback. The final score and the reasons are shown, nothing is a black box.
+            <b>Find a related case.</b> See the time planned, time used and what went wrong. A similar case is a
+            starting point for review.
           </li>
           <li>
-            <b>Precedent verdict in code.</b> Thresholds, not the model, decide whether there is a strong, partial or no
-            precedent. When there is none, the app says so instead of stretching a weak match.
-          </li>
-          <li>
-            <b>Rule-based differences.</b> Volume ratios, deadline vs. how long the past case <i>really</i> took, new
-            systems the team has never touched, non-English data, region, people who have left, and the past case&apos;s
-            track record. Deterministic and explainable.
-          </li>
-          <li>
-            <b>Grounded briefing.</b> The LLM writes how it went, a starter plan, what to reuse and lessons, using only
-            the retrieved cases, and must cite case or timeline-entry ids for every claim.
-          </li>
-          <li>
-            <b>Citation check.</b> Code verifies every citation exists in the cases given to the model. Unsupported
-            claims and invented artifacts are removed before display, and the count is shown.
-          </li>
-          <li>
-            <b>Learning loop.</b> 👍 / 👎 on a past case is stored per work type and nudges future rankings, so the
-            history the team finds useful rises to the top.
+            <b>Check before reusing.</b> Open the ticket, email, chat or note. Compare its questions and paths with your
+            current booklet.
           </li>
         </ol>
       </section>
-
       <section className="panel">
-        <h2>Reliability</h2>
-        <ul className="cited">
-          <li>
-            A retrieval eval (<code>npm run eval</code>) checks that the right case ranks first and that “no precedent”
-            is detected for requests the team has never handled.
-          </li>
-          <li>
-            Every LLM call has fallbacks across models and a backoff for rate limits. Results for the sample requests
-            are precomputed, so the demo never depends on the API being up.
-          </li>
-          <li>Storage for feedback is pluggable (Redis in production, file locally) behind one small module.</li>
-        </ul>
-      </section>
-
-      <section className="panel">
-        <h2>Why I built it this way</h2>
-        <p style={{ margin: 0 }}>
-          I work in L1 application support. Before this, I built a team-memory chatbot for my real support team (169
-          questions from 9 people in 10 days, 25 times the team taught it something new). The lesson: people only trust
-          a memory tool if they can see <i>where</i> an answer came from and if it admits when it does not know. Memory
-          Bank is that lesson turned into a tool for project and delivery teams.
+        <h2>What it does not do</h2>
+        <p>
+          It does not build or test the investor form for you, approve wording or give legal advice. It cannot confirm
+          that an old condition belongs in a new booklet.
+        </p>
+        <p>
+          Its suggestions can be wrong. A source button means the source exists. You still need to read it to check
+          whether it supports the suggestion. The draft summary has no source links.
+        </p>
+        <p>
+          If no similar case is found in this library, it shows questions to clarify the request. That does not mean the
+          team has never done the work.
         </p>
       </section>
-
-      <p className="footnote">All clients, people and cases are fictional sample data.</p>
+      <section className="panel">
+        <h2>A quick way to check a suggestion</h2>
+        <ul className="cited">
+          <li>Open its source. Does the note say what the suggestion claims?</li>
+          <li>Check the booklet version, investor type and language. What changed?</li>
+          <li>Test the affected path through signing, including changing earlier answers.</li>
+          <li>Ask who will review the new form and whether the deadline allows time for another check.</li>
+        </ul>
+        <p className="small muted">These are review prompts for this demo, not an industry checklist.</p>
+      </section>
+      <section className="panel">
+        <h2>About this demo</h2>
+        <p>
+          Kestrel Forms and all eight cases, funds and people are made up. Reusable items are descriptions in case
+          notes; their files are not attached.
+        </p>
+        <p>
+          Examples need a rebuilt search index. They also need an available AI service unless matching results have been
+          precomputed. You can browse the Case Library without them.
+        </p>
+        <p>
+          Feedback can affect later case suggestions. The live demo uses server memory, so feedback is lost when the
+          server restarts.
+        </p>
+      </section>
+      <details className="panel technical">
+        <summary>Technical details</summary>
+        <p>
+          A model extracts work type, named tools, volume, deadline and explicitly stated languages. Search combines
+          meaning (45%), words (20%) and structured fields (35%), plus a bounded feedback adjustment.
+        </p>
+        <p>
+          Code uses the existing score thresholds to label a close, partial or absent match. Rules compare volume only
+          when units match, available time with past actual time, and other recorded differences.
+        </p>
+        <p>
+          A model drafts the comparison from selected cases. The checker removes unknown source ids and items without a
+          valid id; it does not verify whether a valid source supports a claim. The model name, timing and scores are
+          available under Technical details in each result.
+        </p>
+        <p>
+          Cached entries include data and prompt hashes. Ranking is calculated again for each request. Feedback storage
+          supports memory, a local file or Redis, depending on configuration.
+        </p>
+      </details>
+      <a href="/cases">Explore the eight cases →</a>
     </article>
   );
 }

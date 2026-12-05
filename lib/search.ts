@@ -1,7 +1,7 @@
 // Hybrid retrieval: semantic (embeddings) + keyword (BM25) + structured attributes
 // + team feedback. Each signal covers a weakness of the others:
-//   - embeddings catch paraphrases ("leavers lose access" ~ "deprovisioning")
-//   - BM25 catches exact names the embedding blurs ("SCIM", "NetSuite", "4.12")
+//   - embeddings catch paraphrases ("cannot finish" ~ "blocked before signing")
+//   - BM25 catches exact words and booklet versions
 //   - attributes encode what a human would check first (same kind of work, same systems)
 //   - feedback lets the team correct the ranking over time
 
@@ -11,7 +11,7 @@ import type { Match, PastCase, RequestProfile } from "./types.ts";
 
 export const WEIGHTS = { semantic: 0.45, keyword: 0.2, attributes: 0.35 };
 export const FEEDBACK_MAX_BOOST = 0.12;
-// Thresholds calibrated with scripts/eval.ts on the sample requests.
+// Existing thresholds, unchanged. Evaluate their fit after rebuilding the index.
 export const THRESHOLDS = { strong: 0.6, partial: 0.42 };
 
 // ---------- keyword (BM25) ----------
@@ -98,7 +98,7 @@ function attributeScore(p: RequestProfile, c: PastCase) {
   if (nonEn(p.languages).length && nonEn(c.attributes.languages).length) {
     score += 0.1;
     reasons.push(
-      lang.shared.length ? `Same non-English data: ${lang.shared.join(", ")}` : "Also non-English data (encoding risk)",
+      lang.shared.length ? `Same additional language: ${lang.shared.join(", ")}` : "Also involved an additional language",
     );
   }
   const tags = overlap(p.tags, c.attributes.tags);

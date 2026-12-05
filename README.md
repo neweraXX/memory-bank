@@ -1,103 +1,55 @@
 # Memory Bank
 
-**A new client request came in. Have we done this before, how did it go, and what is different this time?**
+Compare a new form request with eight fictional cases from **Kestrel Forms**: turning subscription booklets into online investor forms, changing documents, QA and investor support. All funds, people and cases are made up. Case decisions are not industry practice or legal requirements.
 
-Memory Bank helps a delivery / support team find and reuse its own past work. Paste a new request and it:
-
-1. finds the most similar past cases in the team's history, and says plainly when there is **no** real precedent;
-2. shows **how those cases actually went**: planned vs. actual effort, where they got stuck, who handled them;
-3. lists **what is different this time** (volume, deadline vs. how long it really took, new systems, non-English data, region, people who have left, track record), each with a risk level;
-4. drafts a **starter plan**, the **artifacts to reuse** (scripts, checklists, templates) and the **lessons** the team already paid for, including those from people who left;
-5. **cites every statement**: click a citation to open the exact ticket, email or chat message it came from.
-
-The team's 👍 / 👎 on suggested cases feeds back into the ranking, so the history people actually find useful rises to the top.
-
-> Built for *Agent in the Shell* (Anduin Cybernetics), challenge 03 “The Memory Bank”.
-> All clients, people and cases are fictional sample data (the Kestrel professional-services team).
+Paste a request or choose an example. The result shows the closest case, past work to review for reuse and questions to ask first. Expand the comparison to inspect timelines, outcomes and suggested steps. Source buttons open case notes; the checker confirms source ids exist, **not that the source supports the claim**. The draft headline has no citations. Artifact files are not included.
 
 ## Architecture
 
-```
-            new request (free text)
-                    │
-      ┌─────────────┴──────────────┐
-      ▼                            ▼
- LLM: profile request         embedding (Gemini)
- (type, systems, volume,           │
-  deadline, languages, region)     │
-      │                            │
-      └──────────┬─────────────────┘
-                 ▼
-     Hybrid ranking  (lib/search.ts)          ◄── team feedback (lib/feedback.ts)
-     0.45 meaning (cosine)                         per work type, Redis / file
-     0.20 exact words (BM25)
-     0.35 structured facts (same work type, systems, languages, topics)
-     ± feedback boost
-                 │
-     precedent verdict by threshold (code, not the model)
-                 │
-                 ▼
-     Rule-based differences (lib/diff.ts)
-     volume ratio · deadline vs. ACTUAL past effort · systems never seen
-     non-English data · region · people who left · past outcome
-                 │
-                 ▼
-     LLM briefing (lib/analyze.ts), grounded ONLY in the top 3 cases,
-     every claim must cite a case id or timeline entry id
-                 │
-                 ▼
-     Citation verifier: drops citations / claims / artifacts that are
-     not in the cases given to the model, and reports how many
+```text
+Request → AI extraction + embedding
+        → hybrid ranking: meaning 0.45 + BM25 words 0.20 + attributes 0.35
+          + bounded feedback boost (up to ±0.12)
+        → score thresholds: strong 0.60 / partial 0.42 / otherwise no precedent
+        → rule differences + AI draft using the top three cases
+        → source-id and artifact-name checks → reviewable comparison
 ```
 
-Design choices:
+Ranking weights and thresholds are unchanged. Their fit to this new library still needs an API-backed evaluation. Volume is compared only for matching units. A no-precedent result clears history, differences, plan, reuse and lessons, and prioritizes clarification questions. It means no similar case in this library, not that the team has never done the work.
 
-- **The model explains, code decides.** Similarity, the precedent verdict and the differences are computed in code and are explainable (the UI shows each signal). The LLM only writes, and its output is verified.
-- **Hybrid retrieval** because each signal fails differently: embeddings catch paraphrases (“leavers lose access the same day” ≈ deprovisioning), BM25 catches exact names embeddings blur (SCIM, NetSuite), and structured facts encode what an experienced teammate checks first.
-- **“What's different” compares against what really happened**, not the plan: a 15-day deadline is flagged against the 18 days the last similar migration actually took, not its 10-day estimate.
-- **Knowledge that walked out of the door** is surfaced explicitly: cases and lessons from people who have left are labelled, with who else worked on it.
-- **Honest when there is nothing.** Below a calibrated threshold the app says “no real precedent” and switches to questions to ask, instead of stretching a weak match.
+Profiles and briefings use cache keys containing data, index, model configuration and exact prompt hashes; briefing keys also include ordered case ids and the verdict. Ranking runs again on each request. `precompute` bypasses stored results and replaces the output file after a successful run.
 
-## Reliability
+Feedback affects ranking when storage succeeds. Storage supports Redis, a local development file, or server memory. The live demo uses memory, which is lost on server restart; it is not durable team learning.
 
-- `npm run eval`: retrieval eval on the sample requests (right case ranked first; correct precedent verdict, including “no precedent”).
-- Citation verification on every briefing; the number of removed claims is shown under each result.
-- LLM calls fall back across models and back off on rate limits (Gemini free tier is 5 requests/min/model).
-- Sample requests are precomputed (`npm run precompute`), so the hosted demo answers them instantly. Ranking is never cached: it always reflects the latest feedback, and if feedback changes the top cases a fresh briefing is written.
-
-## Project layout
-
-| Path | What |
+| Path | Purpose |
 |---|---|
-| `data/cases.json` | The case library: request, attributes, owner/team, estimate vs. actual, outcome, timeline (ticket / email / chat / note), resolution, lessons, artifacts |
-| `data/index.json` | Precomputed case embeddings (`npm run index`) |
-| `lib/cases.ts` | Loads and normalises the library. The one module to replace to plug in Jira / Zendesk / SharePoint exports |
-| `lib/search.ts` | Hybrid ranking and precedent verdict |
-| `lib/diff.ts` | Rule-based “what's different this time” |
-| `lib/analyze.ts` | Orchestration, prompts, citation verification |
-| `lib/feedback.ts` | Pluggable feedback store (Upstash Redis REST, local file, memory) |
-| `lib/llm.ts` | Minimal OpenAI-compatible client with model fallback |
-| `app/` | Next.js UI and API routes |
-| `scripts/` | `build-index`, `eval`, `precompute` |
+| `data/cases.json`, `people.json`, `samples.json` | Fictional library, people and six examples with retrieval expectations |
+| `data/index.json`, `precomputed.json` | Generated search vectors and cached outputs; currently empty placeholders |
+| `lib/cases.ts`, `types.ts` | Library loading and shared work types |
+| `lib/search.ts`, `diff.ts` | Ranking, verdicts and rule comparisons |
+| `lib/analyze.ts`, `prompts.ts`, `cache.ts` | Extraction, drafting, source-id checks and versioned caches |
+| `lib/validate-index.ts`, `scripts/check-index.ts` | Detect missing, unknown, duplicate or stale index entries |
+| `lib/llm.ts`, `env.ts`, `feedback.ts` | API client, configuration and feedback storage |
+| `app/` | Next.js pages and API routes |
+| `tests/`, `scripts/` | Offline regression tests, index generation, precomputation and retrieval evaluation |
 
-## Run it
+## Local verification
+
+All execution in this worktree must use the supplied Docker runner. Example commands, run from this directory:
 
 ```bash
-npm install
-cp .env.example .env.local   # add LLM_API_KEY (Google AI Studio key works out of the box)
-npm run index                # only needed after editing data/cases.json
-npm run dev
+bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh --net -- npm ci
+bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh -- npm run typecheck
+bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh -- npm test
+bash /Users/ha-laptop/Desktop/hackathon-hq/tools/codex-build/drun.sh -- npm run build
 ```
 
-Any OpenAI-compatible endpoint works: set `LLM_BASE_URL`, `LLM_MODEL` and `EMBED_MODEL`.
-For persistent feedback in production, set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+Tests use `node:test` without a network or key. Building the UI does not require generated vectors. The library and How it works pages can be viewed without an AI service.
 
-## What I would build next
+## Before deployment
 
-- Connectors that turn closed Jira tickets, mail threads and Slack channels into cases automatically, with an LLM pass that drafts the “lessons” for the owner to approve at closure.
-- “Ask the person”: route questions to teammates who worked on a similar case and are still around.
-- Calibrated estimates: suggest effort from the actual-vs-estimate history of similar cases.
+`index.json` and `precomputed.json` are deliberately empty after this data replacement. Analysis returns a setup message until the index is rebuilt; it does not silently treat missing vectors as a valid comparison. A configured AI service is needed for uncached requests. Precomputation reduces calls for matching examples, but does not guarantee availability.
 
-## Why
+In an authorized environment with real API configuration (never committed), run `npm run index`, then `npm run precompute`, `npm run check:index` and `npm run eval`. **Do not deploy analysis until index validation and retrieval evaluation pass.** `check:index` fails for the checked-in empty placeholder; it also checks current case text hashes and vector shape. `eval` exits nonzero if any expected top case or verdict fails. Sample expectations are review targets, not measured results.
 
-I work in L1 application support. Before this I built a team-memory chatbot for my real support team: 169 questions from 9 people in 10 days, and 25 times the team taught it something new. The lesson was that people only trust a memory tool when they can see where an answer came from, and when it admits it does not know. Memory Bank is that lesson applied to delivery work.
+The API supports `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_FALLBACK_MODELS`, `EMBED_MODEL` and `EMBED_DIMENSIONS`. Persistent feedback can use `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The restricted Docker runner does not receive host secrets; rebuilding with a real key is left to the reviewer in an authorized environment.

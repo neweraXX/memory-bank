@@ -1,51 +1,37 @@
 [
   {
-    "label": "CRM migration, Vietnamese & Japanese data",
-    "text": "Hi team, Kaito Freight is leaving Salesforce. We need about 150,000 accounts and contacts moved into Kestrel in 3 weeks. Our sales offices are in Hanoi and Tokyo, so a lot of names are in Vietnamese and Japanese. Can you confirm the plan?",
-    "expectTop": [
-      "KST-104",
-      "KST-162",
-      "KST-147"
-    ],
+    "label": "New booklet, four investor types",
+    "text": "Hi, can you turn our new 42-page subscription booklet into an online form? We need different questions for individual, joint, trust and company investors. Please check each path reaches signing. We have 12 working days.",
+    "expectTop": ["KF-101"],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "Azure AD SSO + same-day leavers",
-    "text": "Our CISO wants single sign-on through Microsoft Entra / Azure AD for 4,000 staff, and anyone who leaves must lose access the same day. We need this live in two weeks for an audit.",
-    "expectTop": [
-      "KST-128"
-    ],
+    "label": "The lawyer sent a new version",
+    "text": "We are halfway through building the subscription form and our lawyer just sent v3 of the 36-page booklet. Some company questions and the joint signing instructions changed. Can we still make Friday's review in 5 working days? There is no marked copy.",
+    "expectTop": ["KF-102"],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "Slow dashboard at quarter-end",
-    "text": "Every quarter-end our portfolio dashboard becomes painfully slow, sometimes a minute to load. Finance is furious. Please investigate urgently.",
-    "expectTop": [
-      "KST-125"
-    ],
+    "label": "Investors cannot finish",
+    "text": "Six joint investors called support because they cannot finish the subscription form. They chose a shared address and cannot reach signing. The deadline is this afternoon. Who should check it and what do we ask the investors?",
+    "expectTop": ["KF-108"],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "5,000 LPs signing subscription docs",
-    "text": "We are launching Fund IV and need 5,000 limited partners to e-sign subscription documents in Kestrel. Legal is still editing the agreement. First close is in 15 working days.",
-    "expectTop": [
-      "KST-131"
-    ],
+    "label": "Check questions and instructions",
+    "text": "Could you QA our 68-question subscription form against the booklet? Last time someone checked answer fields but missed a trust question and its instruction. Please compare every page before invitations. We have 4 working days.",
+    "expectTop": ["KF-103"],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "Workday integration (new system)",
-    "text": "Could Kestrel pull new hires and terminations from Workday every night so that user accounts are created and removed automatically?",
-    "expectTop": [
-      "KST-128",
-      "KST-170",
-      "KST-112"
-    ],
+    "label": "Partly similar: a feedback survey",
+    "text": "We need an online feedback survey for visitors after an event. Questions show only after Yes, and changing back to No must not leave a required field blocking the next page. No investor types or signing. Could earlier form tests help?",
+    "expectTop": ["KF-105"],
     "expectVerdict": "partial precedent"
   },
   {
-    "label": "Website translation (never done)",
-    "text": "Can your team translate our public marketing website into French and German before our trade show next month?",
+    "label": "Outside this library: a website",
+    "text": "Can you translate our public marketing website into French and German before next month's trade show? We need translated home and product pages, plus new promotional slogans.",
     "expectTop": [],
     "expectVerdict": "no precedent"
   }

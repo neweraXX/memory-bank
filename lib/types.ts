@@ -5,7 +5,7 @@
 export type Source = "ticket" | "email" | "chat" | "note";
 
 export interface TimelineEntry {
-  id: string; // e.g. "KST-118#3", stable so answers can cite it
+  id: string; // e.g. "KF-101#3", stable so answers can cite it
   date: string; // ISO date
   source: Source;
   author: string;
@@ -18,23 +18,18 @@ export interface Person {
   status: "active" | "left";
 }
 
-export type WorkType =
-  | "Data migration"
-  | "SSO & provisioning"
-  | "Integration"
-  | "Reporting"
-  | "Performance"
-  | "Onboarding & templates";
+export const WORK_TYPES = ["New form build", "Document change", "Form QA", "Investor support"] as const;
+export type WorkType = (typeof WORK_TYPES)[number];
 
 export type Outcome = "On time" | "Late" | "Escalated" | "Cancelled";
 
 export interface CaseAttributes {
-  systems: string[]; // third-party systems involved (Salesforce, Okta, SAP...)
-  volume?: number; // records / users / documents, when relevant
-  volumeUnit?: string; // "records", "users", ...
+  systems: string[]; // tools explicitly named in the request
+  volume?: number;
+  volumeUnit?: string; // e.g. pages, questions, investors
   deadlineDays?: number; // time the client gave us
-  languages?: string[]; // data languages / scripts, matters for migrations
-  region?: string; // data residency / client region
+  languages?: string[]; // human languages explicitly recorded
+  region?: string;
   tags: string[];
 }
 

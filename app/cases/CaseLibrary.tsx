@@ -25,13 +25,22 @@ export default function CaseLibrary({ cases }: { cases: PastCase[] }) {
     <>
       <h1>Case library</h1>
       <p className="lede">
-        {cases.length} past cases from the Kestrel professional-services team (sample data). {left} were owned by people
-        who have since left; {late} did not finish on time. This is the history Memory Bank searches.
+        {cases.length} made-up cases from Kestrel Forms: building investor forms from subscription booklets, checking
+        paths, updating documents and helping blocked investors. Open a case to read what happened.
+      </p>
+      <p className="demo-label">Made-up demo data. It does not describe any real company&apos;s process.</p>
+      <p className="small muted">
+        {left} cases have an owner who has left. {late} cases were late or escalated. Each case records its own outcome.
       </p>
       <section className="panel stack">
         <div className="row">
           {types.map((t) => (
-            <button key={t} className="chip" style={t === type ? { borderColor: "var(--accent)" } : {}} onClick={() => setType(t)}>
+            <button
+              key={t}
+              className="chip"
+              style={t === type ? { borderColor: "var(--accent)" } : {}}
+              onClick={() => setType(t)}
+            >
               {t}
             </button>
           ))}
@@ -51,7 +60,7 @@ export default function CaseLibrary({ cases }: { cases: PastCase[] }) {
                 <th>Case</th>
                 <th>Client</th>
                 <th>Owner</th>
-                <th>Planned → actual</th>
+                <th>Working days: planned → used</th>
                 <th>Outcome</th>
               </tr>
             </thead>

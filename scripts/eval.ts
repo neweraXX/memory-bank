@@ -19,7 +19,7 @@ let verdictOk = 0;
 for (const s of samples) {
   const r = await retrieve(s.text);
   const top = r.matches[0];
-  const hit = s.expectTop.length === 0 ? true : s.expectTop.includes(top.caseId);
+  const hit = s.expectTop.length === 0 ? true : Boolean(top && s.expectTop.includes(top.caseId));
   const vOk = r.verdict === s.expectVerdict;
   hits += hit ? 1 : 0;
   verdictOk += vOk ? 1 : 0;
@@ -31,3 +31,4 @@ for (const s of samples) {
   );
 }
 console.log(`\nTop-1 hit: ${hits}/${samples.length}   Verdict: ${verdictOk}/${samples.length}`);
+if (hits !== samples.length || verdictOk !== samples.length) process.exitCode = 1;

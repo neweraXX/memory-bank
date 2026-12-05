@@ -8,3 +8,4 @@ next-env.d.ts
 data/feedback.local.json
 .vercel
 .DS_Store
+shots/

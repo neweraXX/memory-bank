@@ -33,25 +33,44 @@ export default function CaseDrawer({
   onClose: () => void;
 }) {
   const hlRef = useRef<HTMLLIElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    hlRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, highlight]);
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [c.id]);
+
+  useEffect(() => {
+    hlRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [highlight]);
 
   return (
     <>
-      <div className="backdrop" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label={c.title}>
-        <div className="row spread">
+      <dialog
+        ref={dialogRef}
+        className="drawer"
+        aria-label={c.title}
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      >
+        <div className="row spread drawer-header">
           <span className="mono muted">{c.id}</span>
           <button className="chip" onClick={onClose}>
             Close ✕
           </button>
         </div>
         <h1 style={{ fontSize: 21, marginTop: 8 }}>{c.title}</h1>
+        <p className="small muted">
+          Made-up Kestrel Forms case. Read the highlighted note and check whether it supports the suggestion.
+        </p>
         <div className="row" style={{ marginTop: 8 }}>
           <span className="badge ghost">{c.type}</span>
           <OutcomeBadge c={c} />
@@ -82,11 +101,11 @@ export default function CaseDrawer({
               </dd>
             </>
           )}
-          <dt>Effort</dt>
+          <dt>Working days</dt>
           <dd>
-            estimated {c.estimateDays} days, took <b>{c.actualDays}</b>
+            {c.estimateDays} planned, <b>{c.actualDays}</b> used
           </dd>
-          <dt>Systems</dt>
+          <dt>Named tools</dt>
           <dd>{c.attributes.systems.join(", ") || "—"}</dd>
           {c.attributes.volume && (
             <>
@@ -116,9 +135,14 @@ export default function CaseDrawer({
         <h2 style={{ marginTop: 20 }}>What happened</h2>
         <ol className="timeline">
           {c.timeline.map((e) => (
-            <li key={e.id} id={e.id} ref={e.id === highlight ? hlRef : undefined} className={e.id === highlight ? "hl" : ""}>
+            <li
+              key={e.id}
+              id={e.id}
+              ref={e.id === highlight ? hlRef : undefined}
+              className={e.id === highlight ? "hl" : ""}
+            >
               <div className="meta">
-                {SOURCE_ICON[e.source]} {e.source} · {e.date} · {e.author} · <span className="mono">{e.id}</span>
+                {SOURCE_ICON[e.source]} {e.source} · {e.date} · {e.author}
               </div>
               <div>{e.text}</div>
             </li>
@@ -141,7 +165,8 @@ export default function CaseDrawer({
 
         {c.artifacts.length > 0 && (
           <>
-            <h2 style={{ marginTop: 20 }}>Reusable work</h2>
+            <h2 style={{ marginTop: 20 }}>Past work to review for reuse</h2>
+            <p className="small muted">Descriptions from case notes. Files are not attached to this demo.</p>
             <ul className="cited">
               {c.artifacts.map((a) => (
                 <li key={a.name}>
@@ -152,7 +177,7 @@ export default function CaseDrawer({
             </ul>
           </>
         )}
-      </aside>
+      </dialog>
     </>
   );
 }

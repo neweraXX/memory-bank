@@ -1,6 +1,5 @@
 // Team feedback ("this past case was / wasn't useful for this kind of request").
-// Stored as net vote counters per (work type, case) so the ranking learns which
-// precedents actually help. Backends:
+// Stored as net vote counters per (work type, case) to adjust ranking. Backends:
 //   - Upstash Redis (REST) when UPSTASH_* env vars are set (production)
 //   - a local JSON file in development
 //   - process memory as a last resort (serverless without Redis: resets on cold start)
