@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { Icon, WorkDays } from "./ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
-
-const SOURCE_ICON: Record<string, string> = { ticket: "🎫", email: "✉️", chat: "💬", note: "📝" };
 
 export function OutcomeBadge({ c }: { c: PastCase }) {
   const cls = c.outcome === "On time" ? "low" : c.outcome === "Late" ? "medium" : "high";
@@ -14,11 +13,7 @@ export function PersonName({ p }: { p: PastCase["owner"] }) {
   return (
     <>
       {p.name}
-      {p.status === "left" && (
-        <span className="badge left" style={{ marginLeft: 6 }}>
-          left the company
-        </span>
-      )}
+      {p.status === "left" && <span className="person-left"> · left the team</span>}
     </>
   );
 }
@@ -37,12 +32,14 @@ export default function CaseDrawer({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    dialog?.showModal();
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
+    dialog?.showModal();
     document.body.style.overflow = "hidden";
     return () => {
       dialog?.close();
       document.body.style.overflow = previousOverflow;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [c.id]);
 
@@ -50,46 +47,69 @@ export default function CaseDrawer({
     hlRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
   }, [highlight]);
 
+  function keepFocusInDrawer(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") return;
+    const controls = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.getClientRects().length > 0);
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first) {
+      event.preventDefault();
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
+
   return (
-    <>
-      <dialog
-        ref={dialogRef}
-        className="drawer"
-        aria-label={c.title}
-        onCancel={(e) => {
-          e.preventDefault();
-          onClose();
-        }}
-      >
-        <div className="row spread drawer-header">
-          <span className="mono muted">{c.id}</span>
-          <button className="chip" onClick={onClose}>
-            Close ✕
-          </button>
-        </div>
-        <h1 style={{ fontSize: 21, marginTop: 8 }}>{c.title}</h1>
-        <p className="small muted">
-          Made-up Kestrel Forms case. Read the highlighted note and check whether it supports the suggestion.
-        </p>
-        <div className="row" style={{ marginTop: 8 }}>
-          <span className="badge ghost">{c.type}</span>
+    <dialog
+      ref={dialogRef}
+      className="drawer"
+      aria-labelledby="case-title"
+      onKeyDown={keepFocusInDrawer}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="row spread drawer-header">
+        <span className="small muted">Case notes / {c.id}</span>
+        <button className="chip" onClick={onClose}>
+          <span>Close</span>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="drawer-content">
+        <p className="eyebrow">{c.type}</p>
+        <h2 id="case-title">{c.title}</h2>
+        <p className="lede">Made-up Kestrel Forms case. Check the notes before reusing a suggestion.</p>
+        <div className="row" style={{ marginTop: 20 }}>
           <OutcomeBadge c={c} />
           <span className="small muted">
             {c.opened} → {c.closed}
           </span>
         </div>
-
-        <dl className="kv" style={{ marginTop: 16 }}>
-          <dt>Client</dt>
-          <dd>
-            {c.client.name} · {c.client.segment} · {c.client.industry}
-          </dd>
-          <dt>Owner</dt>
-          <dd>
-            <PersonName p={c.owner} /> <span className="muted small">({c.owner.role})</span>
-          </dd>
+        <dl className="case-facts">
+          <div>
+            <dt>Fund</dt>
+            <dd>{c.client.name}</dd>
+          </div>
+          <div>
+            <dt>Owner</dt>
+            <dd>
+              <PersonName p={c.owner} />
+            </dd>
+          </div>
           {c.team.length > 0 && (
-            <>
+            <div>
               <dt>Also worked on it</dt>
               <dd>
                 {c.team.map((p, i) => (
@@ -99,85 +119,107 @@ export default function CaseDrawer({
                   </span>
                 ))}
               </dd>
-            </>
+            </div>
           )}
-          <dt>Working days</dt>
-          <dd>
-            {c.estimateDays} planned, <b>{c.actualDays}</b> used
-          </dd>
-          <dt>Named tools</dt>
-          <dd>{c.attributes.systems.join(", ") || "—"}</dd>
           {c.attributes.volume && (
-            <>
-              <dt>Volume</dt>
+            <div>
+              <dt>Scope</dt>
               <dd>
                 {c.attributes.volume.toLocaleString("en-US")} {c.attributes.volumeUnit}
               </dd>
-            </>
+            </div>
           )}
           {c.attributes.languages && (
-            <>
+            <div>
               <dt>Languages</dt>
               <dd>{c.attributes.languages.join(", ")}</dd>
-            </>
+            </div>
+          )}
+          {c.attributes.systems.length > 0 && (
+            <div>
+              <dt>Named tools</dt>
+              <dd>{c.attributes.systems.join(", ")}</dd>
+            </div>
           )}
           {c.attributes.region && (
-            <>
+            <div>
               <dt>Region</dt>
               <dd>{c.attributes.region}</dd>
-            </>
+            </div>
           )}
         </dl>
-
-        <h2 style={{ marginTop: 20 }}>Client request</h2>
-        <p style={{ margin: 0 }}>“{c.request}”</p>
-
-        <h2 style={{ marginTop: 20 }}>What happened</h2>
-        <ol className="timeline">
-          {c.timeline.map((e) => (
-            <li
-              key={e.id}
-              id={e.id}
-              ref={e.id === highlight ? hlRef : undefined}
-              className={e.id === highlight ? "hl" : ""}
-            >
-              <div className="meta">
-                {SOURCE_ICON[e.source]} {e.source} · {e.date} · {e.author}
-              </div>
-              <div>{e.text}</div>
-            </li>
-          ))}
-        </ol>
-
-        <h2 style={{ marginTop: 20 }}>Resolution</h2>
-        <p style={{ margin: 0 }}>{c.resolution}</p>
-
+        <WorkDays planned={c.estimateDays} actual={c.actualDays} />
+        <section>
+          <h3>
+            <Icon name="case" />
+            The request
+          </h3>
+          <p>“{c.request}”</p>
+        </section>
+        <section>
+          <h3>
+            <Icon name="note" />
+            What happened
+          </h3>
+          <ol className="timeline">
+            {c.timeline.map((e) => (
+              <li
+                key={e.id}
+                id={e.id}
+                ref={e.id === highlight ? hlRef : undefined}
+                className={e.id === highlight ? "hl" : ""}
+              >
+                {e.id === highlight && <span className="source-selected">Selected source</span>}
+                <div className="meta">
+                  <Icon name="note" />
+                  <span>
+                    {e.source} · {e.date}
+                  </span>
+                  <span>{e.author}</span>
+                </div>
+                <p>{e.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section>
+          <h3>
+            <Icon name="check" />
+            How it ended
+          </h3>
+          <p>{c.resolution}</p>
+        </section>
         {c.lessons.length > 0 && (
-          <>
-            <h2 style={{ marginTop: 20 }}>Lessons</h2>
+          <section>
+            <h3>
+              <Icon name="people" />
+              Lessons saved
+            </h3>
             <ul className="cited">
               {c.lessons.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
-          </>
+          </section>
         )}
-
         {c.artifacts.length > 0 && (
-          <>
-            <h2 style={{ marginTop: 20 }}>Past work to review for reuse</h2>
+          <section>
+            <h3>
+              <Icon name="reuse" />
+              Work to review for reuse
+            </h3>
             <p className="small muted">Descriptions from case notes. Files are not attached to this demo.</p>
-            <ul className="cited">
+            <ul className="cited" style={{ marginTop: 20 }}>
               {c.artifacts.map((a) => (
                 <li key={a.name}>
-                  <b>{a.name}</b> <span className="badge ghost">{a.kind}</span>
-                  <div className="small muted">{a.summary}</div>
+                  <h4>{a.name}</h4>
+                  <p>{a.summary}</p>
                 </li>
               ))}
             </ul>
-          </>
+          </section>
         )}
-      </dialog>
-    </>
+      </div>
+    </dialog>
   );
 }

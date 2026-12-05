@@ -1,93 +1,119 @@
+import { DemoLabel, DetailSection, Icon } from "../ui.tsx";
+
 export const metadata = { title: "How it works · Memory Bank" };
 
 export default function About() {
   return (
-    <article className="stack about">
-      <p className="eyebrow">From booklet to form</p>
-      <h1>Find the past work. Check what still fits.</h1>
-      <p className="lede">
-        A new booklet arrives. A lawyer sends another version. An investor cannot reach signing. The useful notes may be
-        in an old ticket, an email or a chat with someone who has left.
-      </p>
-      <p className="demo-label">Made-up demo data. It does not describe any real company&apos;s process.</p>
-      <section className="panel">
-        <h2>What Memory Bank helps you do</h2>
-        <ol className="cited">
+    <article className="about">
+      <header className="page-heading">
+        <p className="eyebrow">How it works</p>
+        <h1>Find the notes. Check what still fits.</h1>
+        <p className="lede">
+          Old tickets and emails can save a fresh search. Memory Bank brings related form work together for your review.
+        </p>
+        <DemoLabel />
+      </header>
+      <div className="about-grid">
+        <section className="panel about-card">
+          <h2>
+            <Icon name="search" />
+            What it helps you do
+          </h2>
+          <ul className="plain-list">
+            <li>Find an earlier form build or QA issue.</li>
+            <li>See the time planned, time used and outcome.</li>
+            <li>Open the source notes before reusing work.</li>
+          </ul>
+        </section>
+        <section className="panel about-card">
+          <h2>
+            <Icon name="info" />
+            Where its help stops
+          </h2>
+          <ul className="plain-list">
+            <li>It does not build, test or approve your form.</li>
+            <li>It cannot confirm an old condition still applies.</li>
+            <li>It does not approve wording or give legal advice.</li>
+          </ul>
+        </section>
+      </div>
+      <section className="panel about-card">
+        <h2>
+          <Icon name="check" />
+          Three checks before you reuse
+        </h2>
+        <ol className="about-checks">
           <li>
-            <b>Describe the work.</b> Paste the request. Include the booklet version, investor types and deadline if you
-            know them.
+            <span className="step-number" aria-hidden="true">
+              01
+            </span>
+            <div>
+              <b>Read the source.</b>
+              <p>
+                Does the note support the suggestion? The checker confirms only that the source exists. The draft
+                summary has no source links.
+              </p>
+            </div>
           </li>
           <li>
-            <b>Find a related case.</b> See the time planned, time used and what went wrong. A similar case is a
-            starting point for review.
+            <span className="step-number" aria-hidden="true">
+              02
+            </span>
+            <div>
+              <b>Compare with this booklet.</b>
+              <p>
+                Check the version, investor type and language. Test affected paths through signing, including changes to
+                earlier answers.
+              </p>
+            </div>
           </li>
           <li>
-            <b>Check before reusing.</b> Open the ticket, email, chat or note. Compare its questions and paths with your
-            current booklet.
+            <span className="step-number" aria-hidden="true">
+              03
+            </span>
+            <div>
+              <b>Confirm the next review.</b>
+              <p>Ask who will check the form and whether there is time to retest.</p>
+            </div>
           </li>
         </ol>
-      </section>
-      <section className="panel">
-        <h2>What it does not do</h2>
-        <p>
-          It does not build or test the investor form for you, approve wording or give legal advice. It cannot confirm
-          that an old condition belongs in a new booklet.
-        </p>
-        <p>
-          Its suggestions can be wrong. A source button means the source exists. You still need to read it to check
-          whether it supports the suggestion. The draft summary has no source links.
-        </p>
-        <p>
-          If no similar case is found in this library, it shows questions to clarify the request. That does not mean the
-          team has never done the work.
+        <p className="footnote">
+          Review prompts for this demo, not an industry checklist. No similar case means none found in this library.
         </p>
       </section>
-      <section className="panel">
-        <h2>A quick way to check a suggestion</h2>
-        <ul className="cited">
-          <li>Open its source. Does the note say what the suggestion claims?</li>
-          <li>Check the booklet version, investor type and language. What changed?</li>
-          <li>Test the affected path through signing, including changing earlier answers.</li>
-          <li>Ask who will review the new form and whether the deadline allows time for another check.</li>
-        </ul>
-        <p className="small muted">These are review prompts for this demo, not an industry checklist.</p>
-      </section>
-      <section className="panel">
-        <h2>About this demo</h2>
+      <DetailSection title="About the demo" icon="case" level={2}>
         <p>
-          Kestrel Forms and all eight cases, funds and people are made up. Reusable items are descriptions in case
-          notes; their files are not attached.
+          Kestrel Forms and all eight funds, cases and people are made up. Saved work is described in notes; files are
+          not attached.
         </p>
         <p>
-          Examples need a rebuilt search index. They also need an available AI service unless matching results have been
-          precomputed. You can browse the Case Library without them.
+          Examples need a rebuilt search index and, unless precomputed, an available AI service. The Case Library can be
+          browsed without them.
         </p>
         <p>
-          Feedback can affect later case suggestions. The live demo uses server memory, so feedback is lost when the
-          server restarts.
+          Feedback can affect later suggestions. The live demo stores it in server memory, so it is lost on restart.
         </p>
-      </section>
-      <details className="panel technical">
-        <summary>Technical details</summary>
+      </DetailSection>
+      <DetailSection title="Technical details" icon="info" className="technical" level={2}>
         <p>
-          A model extracts work type, named tools, volume, deadline and explicitly stated languages. Search combines
-          meaning (45%), words (20%) and structured fields (35%), plus a bounded feedback adjustment.
+          Search combines meaning (45%), words (20%) and structured fields (35%), with a bounded feedback adjustment.
+          Existing score thresholds label close, partial or absent matches.
         </p>
         <p>
-          Code uses the existing score thresholds to label a close, partial or absent match. Rules compare volume only
-          when units match, available time with past actual time, and other recorded differences.
+          A model extracts the request and drafts a comparison from selected cases. Source-id checks do not verify that
+          the text is supported. No-precedent results show clarification questions, with no reuse plan or past lessons.
         </p>
         <p>
-          A model drafts the comparison from selected cases. The checker removes unknown source ids and items without a
-          valid id; it does not verify whether a valid source supports a claim. The model name, timing and scores are
-          available under Technical details in each result.
+          Volume is compared only when units match. Languages must be explicitly stated. Caches include data and prompt
+          hashes; ranking is calculated again for each request.
         </p>
-        <p>
-          Cached entries include data and prompt hashes. Ranking is calculated again for each request. Feedback storage
-          supports memory, a local file or Redis, depending on configuration.
-        </p>
-      </details>
-      <a href="/cases">Explore the eight cases →</a>
+      </DetailSection>
+      <div className="about-footer">
+        <a className="btn" href="/cases">
+          Explore the Case Library
+          <Icon name="arrow" />
+        </a>
+      </div>
     </article>
   );
 }

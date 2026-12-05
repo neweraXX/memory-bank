@@ -80,7 +80,13 @@ export async function analyze(requestText: string, options: Options = {}): Promi
   const briefing = applyVerdict(
     {
       ...written.briefing,
-      differences: [...ruleDiffs, ...written.briefing.differences.filter((d) => d.source === "ai")],
+      // The model sometimes echoes a rule-based row it was told not to repeat: keep the rule's version.
+      differences: [
+        ...ruleDiffs,
+        ...written.briefing.differences.filter(
+          (d) => d.source === "ai" && !ruleDiffs.some((r) => r.dimension === d.dimension),
+        ),
+      ],
     },
     verdict,
   );

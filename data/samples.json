@@ -1,14 +1,14 @@
 [
   {
-    "label": "New booklet, four investor types",
-    "text": "Hi, can you turn our new 42-page subscription booklet into an online form? We need different questions for individual, joint, trust and company investors. Please check each path reaches signing. We have 12 working days.",
-    "expectTop": ["KF-101"],
-    "expectVerdict": "strong precedent"
-  },
-  {
     "label": "The lawyer sent a new version",
     "text": "We are halfway through building the subscription form and our lawyer just sent v3 of the 36-page booklet. Some company questions and the joint signing instructions changed. Can we still make Friday's review in 5 working days? There is no marked copy.",
     "expectTop": ["KF-102"],
+    "expectVerdict": "strong precedent"
+  },
+  {
+    "label": "New booklet, four investor types",
+    "text": "Hi, can you turn our new 42-page subscription booklet into an online form? We need different questions for individual, joint, trust and company investors. Please check each path reaches signing. We have 12 working days.",
+    "expectTop": ["KF-101"],
     "expectVerdict": "strong precedent"
   },
   {
