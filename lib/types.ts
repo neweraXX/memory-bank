@@ -19,7 +19,9 @@ export interface Person {
 }
 
 export const WORK_TYPES = ["New form build", "Document change", "Form QA", "Investor support"] as const;
-export type WorkType = (typeof WORK_TYPES)[number];
+export type WorkType = (typeof WORK_TYPES)[number]
+  | "Data migration" | "SSO & provisioning" | "Integration" | "Reporting" | "Performance" | "Onboarding & templates"
+  | "Order sync & interfaces" | "Login & access" | "Reports & master data" | "Mobile & release incidents" | "Performance & recurring incidents";
 
 export type Outcome = "On time" | "Late" | "Escalated" | "Cancelled";
 

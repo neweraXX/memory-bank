@@ -1,0 +1,21 @@
+{
+  "id": "support",
+  "name": "Application support (L1)",
+  "description": "Compare fictional enterprise application incidents, safe L1 checks, workarounds and escalation handoffs.",
+  "workTypes": [
+    "Order sync & interfaces",
+    "Login & access",
+    "Reports & master data",
+    "Mobile & release incidents",
+    "Performance & recurring incidents"
+  ],
+  "volumeUnits": [
+    "orders",
+    "users",
+    "rows",
+    "devices",
+    "sessions"
+  ],
+  "context": "A fictional first-line enterprise application support team. All organisations, people and products are invented. Distinguish symptoms from confirmed causes, keep changes within L1 authority, and hand off unresolved faults with evidence. Never invent a fix or recommend bypassing access controls.",
+  "requestHint": "Include the symptom, affected users, time window, recent changes and business deadline."
+}

@@ -5,8 +5,9 @@
 //   - attributes encode what a human would check first (same kind of work, same systems)
 //   - feedback lets the team correct the ranking over time
 
-import index from "../data/index.json" with { type: "json" };
-import { CASES, caseText } from "./cases.ts";
+import { LIBRARY_DATA } from "./library-data.ts";
+import { LIBRARY_IDS, type LibraryId } from "./libraries.ts";
+import { getCases, caseText } from "./cases.ts";
 import type { Match, PastCase, RequestProfile } from "./types.ts";
 
 export const WEIGHTS = { semantic: 0.45, keyword: 0.2, attributes: 0.35 };
@@ -33,12 +34,17 @@ export function tokenize(text: string): string[] {
     .map((t) => (t.length > 4 && t.endsWith("s") ? t.slice(0, -1) : t));
 }
 
-const docs = CASES.map((c) => tokenize(caseText(c)));
-const avgLen = docs.reduce((s, d) => s + d.length, 0) / docs.length;
-const df = new Map<string, number>();
-for (const d of docs) for (const t of new Set(d)) df.set(t, (df.get(t) ?? 0) + 1);
+function corpus(libraryId: LibraryId) {
+  const docs = getCases(libraryId).map((c) => tokenize(caseText(c)));
+  const avgLen = docs.reduce((s, d) => s + d.length, 0) / docs.length;
+  const df = new Map<string, number>();
+  for (const d of docs) for (const t of new Set(d)) df.set(t, (df.get(t) ?? 0) + 1);
+  return { docs, avgLen, df };
+}
+const corpora = Object.fromEntries(LIBRARY_IDS.map((id) => [id, corpus(id)])) as Record<LibraryId, ReturnType<typeof corpus>>;
 
-function bm25(query: string[], docIdx: number, k1 = 1.4, b = 0.75) {
+function bm25(query: string[], docIdx: number, libraryId: LibraryId, k1 = 1.4, b = 0.75) {
+  const { docs, avgLen, df } = corpora[libraryId];
   const d = docs[docIdx];
   const tf = new Map<string, number>();
   for (const t of d) tf.set(t, (tf.get(t) ?? 0) + 1);
@@ -55,7 +61,9 @@ function bm25(query: string[], docIdx: number, k1 = 1.4, b = 0.75) {
 
 // ---------- semantic ----------
 
-const vectors = new Map((index as { entries: { id: string; vector: number[] }[] }).entries.map((e) => [e.id, e.vector]));
+const vectorsByLibrary = Object.fromEntries(LIBRARY_IDS.map((id) => [id,
+  new Map((LIBRARY_DATA[id].index as { entries: { id: string; vector: number[] }[] }).entries.map((e) => [e.id, e.vector]))
+])) as Record<LibraryId, Map<string, number[]>>;
 
 function cosine(a: number[], b: number[]) {
   let s = 0;
@@ -120,9 +128,10 @@ function feedbackBoost(p: RequestProfile, caseId: string, votes: Votes) {
   return FEEDBACK_MAX_BOOST * Math.tanh(net / 3);
 }
 
-export function rank(p: RequestProfile, requestText: string, queryVector: number[], votes: Votes, limit = 5): Match[] {
+export function rank(p: RequestProfile, requestText: string, queryVector: number[], votes: Votes, limit = 5, libraryId: LibraryId = "forms"): Match[] {
+  const vectors = vectorsByLibrary[libraryId];
   const q = tokenize(`${requestText} ${p.systems.join(" ")} ${p.tags.join(" ")}`);
-  const raw = CASES.map((c, i) => ({ c, kw: bm25(q, i) }));
+  const raw = getCases(libraryId).map((c, i) => ({ c, kw: bm25(q, i, libraryId) }));
   const maxKw = Math.max(...raw.map((r) => r.kw), 1e-9);
 
   return raw

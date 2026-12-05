@@ -1,315 +1,216 @@
-// UI-only fixtures: intercept requests in the browser, never ship fake briefings.
-// Run in the Playwright Docker image with PLAYWRIGHT_MODULE pointing at its
-// temporary installation. All navigation stays on this container's localhost.
+// UI acceptance: real saved examples; controlled interception only for failure,
+// loading, feedback and edge cases. Invoke via scripts/run-preview.sh in Docker.
 import assert from "node:assert/strict";
-import { readFileSync, mkdirSync } from "node:fs";
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
-const cases = JSON.parse(readFileSync("data/cases.json", "utf8"));
-const c = cases[0];
-const result = {
-  profile: {
-    summary: "Build a new subscription form",
-    type: c.type,
-    systems: [],
-    tags: c.attributes.tags,
-    volume: 50,
-    volumeUnit: "pages",
-  },
-  matches: cases
-    .slice(0, 3)
-    .map((entry, i) => ({
-      caseId: entry.id,
-      score: 0.72 - i * 0.1,
-      signals: { semantic: 0.8, keyword: 0.7, attributes: 0.65, feedback: 0 },
-      matchedOn: ["Same kind of work"],
-    })),
-  briefing: {
-    verdict: "strong precedent",
-    headline: "The earlier four-path build may help with the new booklet.",
-    howItWent: [
-      {
-        text: "All four paths reached signing. The work took 12 days rather than the 9 estimated.",
-        cites: ["KF-101#4"],
-      },
-    ],
-    differences: [
-      {
-        dimension: "Deadline",
-        before: "12 working days used",
-        now: "8 working days available",
-        risk: "high",
-        note: "Check whether the review and retest fit before agreeing a date.",
-        source: "rule",
-      },
-      {
-        dimension: "People",
-        before: "Mara Fen owned the earlier build",
-        now: "Mara has left the team",
-        risk: "medium",
-        note: "Read the saved notes. Ask Ivo Reed or Nia Vale about the paths they checked.",
-        source: "rule",
-      },
-    ],
-    plan: [
-      {
-        text: "Map each question to the investor path, then review the new booklet before copying conditions.",
-        cites: ["KF-101#2"],
-      },
-    ],
-    reuse: [
-      { artifact: c.artifacts[0].name, fromCase: c.id, why: "Review each mapping against the new booklet first." },
-    ],
-    lessons: [{ text: "Test each path through signing.", cites: ["KF-101#4"], from: "Mara Fen", personLeft: true }],
-    openQuestions: [
-      "Which booklet version should the reviewer use?",
-      "Who can check all four investor paths before the deadline?",
-    ],
-  },
-  droppedCitations: 0,
-  timingsMs: { retrieve: 100, briefing: 200 },
-  model: "browser-test-fixture",
-  cached: false,
-};
-const browser = await chromium.launch({ headless: true });
-mkdirSync("shots", { recursive: true });
-let scenarios = 0;
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { browserColorAudit } from "./browser-colors.mjs";
+import { checkLibraries } from "./preview-libraries.mjs";
+import { checkResults } from "./preview-results.mjs";
+const { chromium } = await import(
+  process.env.PLAYWRIGHT_MODULE || "playwright"
+);
 const origin = "http://127.0.0.1:3000";
-
-async function noOverflow(page, label) {
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    true,
-    `${label}: horizontal overflow`,
+const folder = `shots/${process.env.PREVIEW_ROUND || "final"}`;
+mkdirSync(folder, { recursive: true });
+const data = Object.fromEntries(
+  ["forms", "it", "support"].map((id) => [
+    id,
+    Object.fromEntries(
+      ["cases", "samples", "config"].map((file) => [
+        file,
+        JSON.parse(readFileSync(`data/libraries/${id}/${file}.json`, "utf8")),
+      ]),
+    ),
+  ]),
+);
+const evidence = [];
+const browser = await chromium.launch();
+let scenarios = 0;
+const check = (value, message) => {
+  assert.ok(value, message);
+  scenarios++;
+};
+async function audit(page, label) {
+  check(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    `${label}: no horizontal overflow`,
   );
-}
-async function checkContrast(page, label) {
-  const failures = await page.evaluate(() => {
-    const parse = (color) => {
-      const values = color.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
-      return [...values.slice(0, 3), values[3] ?? 1];
-    };
-    const luminance = (rgb) =>
-      rgb
-        .slice(0, 3)
-        .map((n) => {
-          const s = n / 255;
-          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        })
-        .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
-    const background = (element) => {
-      if (!element) return [255, 255, 255];
-      const fg = parse(getComputedStyle(element).backgroundColor);
-      const bg = fg[3] < 1 ? background(element.parentElement) : [0, 0, 0];
-      return fg.slice(0, 3).map((n, i) => n * fg[3] + bg[i] * (1 - fg[3]));
-    };
-    return [
-      ...document.querySelectorAll(
-        "p, h1, h2, h3, h4, a, button, label, dt, dd, .badge, .sample-card strong, .sample-card span",
+  const colors = await page.evaluate(browserColorAudit, { controls: true });
+  assert.deepEqual(
+    colors.failures,
+    [],
+    `${label}: text >=4.5:1, controls and charts >=3:1`,
+  );
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter(
+        (el) =>
+          el.checkVisibility() &&
+          !el.closest("script,style,.sr-only") &&
+          [...el.childNodes].some(
+            (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim(),
+          ) &&
+          parseFloat(getComputedStyle(el).fontSize) < 13,
+      )
+      .map((el) => el.textContent.slice(0, 60)),
+  );
+  assert.deepEqual(small, [], `${label}: minimum 13px text`);
+  const typeRoles = await page.evaluate(() =>
+    [
+      ...new Set(
+        [...document.querySelectorAll("body *")]
+          .filter(
+            (el) =>
+              el.checkVisibility() &&
+              !el.closest("script,style,.sr-only") &&
+              [...el.childNodes].some(
+                (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim(),
+              ),
+          )
+          .map((el) => {
+            const s = getComputedStyle(el);
+            return `${s.fontSize}/${s.fontWeight}`;
+          }),
       ),
-    ].flatMap((el) => {
-      if (!el.checkVisibility() || el.closest(":disabled") || !el.textContent.trim()) return [];
-      const style = getComputedStyle(el);
-      const fg = luminance(parse(style.color));
-      const bg = luminance(background(el));
-      const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-      const size = parseFloat(style.fontSize);
-      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-      return ratio + 0.01 >= (large ? 3 : 4.5)
-        ? []
-        : [{ text: el.textContent.trim().slice(0, 70), ratio: ratio.toFixed(2) }];
-    });
+    ].sort(),
+  );
+  check(
+    typeRoles.length <= 6,
+    `${label}: at most six type roles, got ${typeRoles.join(", ")}`,
+  );
+  const primary = await page.locator(".btn:visible").count();
+  assert.equal(primary, 1, `${label}: one primary action`);
+  if (page.viewportSize().width === 390) {
+    const shortControls = await page
+      .locator(
+        "main button:visible, main input:visible, main select:visible, .menu-button:visible",
+      )
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.getBoundingClientRect().height < 43.9)
+          .map((el) => ({
+            text: el.textContent,
+            height: el.getBoundingClientRect().height,
+          })),
+      );
+    assert.deepEqual(shortControls, [], `${label}: mobile controls >=44px`);
+  }
+  evidence.push({
+    label,
+    minimumTextContrast: colors.minimumText,
+    minimumComponentContrast: colors.minimumComponent,
+    typeRoles,
   });
-  assert.deepEqual(failures, [], `${label}: text contrast below WCAG AA`);
+  scenarios += 4;
 }
-
+async function shot(page, name, width, fullPage = true) {
+  if (fullPage) await page.evaluate(() => scrollTo(0, 0));
+  await audit(page, `${name}/${width}`);
+  await page.screenshot({ path: `${folder}/${name}-${width}.png`, fullPage });
+  if (fullPage)
+    await page.screenshot({ path: `${folder}/${name}-viewport-${width}.png` });
+}
+async function example(page, id, index) {
+  await page.goto(`${origin}/?library=${id}`, { waitUntil: "networkidle" });
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith("/api/analyze"),
+  );
+  await page
+    .getByRole("button", { name: data[id].samples[index].label, exact: true })
+    .click();
+  const res = await response;
+  assert.equal(
+    res.status(),
+    200,
+    `${id}/${index}: real saved example must work`,
+  );
+  assert.equal(res.request().postDataJSON().library, id);
+  const result = await res.json();
+  await page.locator(".decision h1").waitFor();
+  await page.waitForFunction(
+    () => document.querySelector(".decision h1") === document.activeElement,
+  );
+  evidence.push({
+    library: id,
+    example: index,
+    verdict: result.briefing.verdict,
+    suggestedVerdict: data[id].samples[index].expectVerdict,
+    closest: result.matches[0]?.caseId,
+  });
+  scenarios++;
+  return result;
+}
 try {
-  for (const width of [1440, 390]) {
+  for (let retry = 0; retry < 60; retry++) {
+    try {
+      if ((await fetch(origin)).ok) break;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  for (const width of [390, 1440]) {
     const page = await browser.newPage({
-      viewport: { width, height: 1000 },
-      colorScheme: "light",
+      viewport: { width, height: 900 },
       reducedMotion: "reduce",
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    for (const [path, name] of [
-      ["/", "home"],
-      ["/about", "about"],
-      ["/cases", "library"],
-    ]) {
-      await page.goto(`${origin}${path}`, { waitUntil: "networkidle" });
-      await noOverflow(page, `${name}-${width}`);
-      await checkContrast(page, `${name}-${width}`);
-      await page.screenshot({ path: `shots/${name}-${width}.png`, fullPage: true });
-      assert.equal(await page.locator("nav a[aria-current=page]").count(), 1);
-      scenarios++;
-    }
-    await page.getByLabel("Find a case", { exact: true }).fill("nothing-matches-this-word");
-    await page.getByRole("heading", { name: "No cases match these filters" }).waitFor();
-    await page.getByRole("button", { name: "Clear filters" }).click();
-    assert.equal(await page.locator(".library-card").count(), 8);
-    const libraryOpener = page.getByRole("button", { name: cases[7].title, exact: true });
-    await libraryOpener.click();
-    await page.getByRole("dialog").waitFor();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
-    assert.equal(await libraryOpener.evaluate((el) => el === document.activeElement), true);
-    scenarios++;
-
-    await page.goto(origin, { waitUntil: "networkidle" });
-    await page.keyboard.press("Tab");
-    assert.equal(await page.locator(".skip-link").evaluate((el) => el === document.activeElement), true);
-    await page.keyboard.press("Enter");
-    assert.equal(await page.locator("#main-content").evaluate((el) => el === document.activeElement), true);
-    scenarios++;
-
-    // Controlled pending response verifies the loading UI without fake timers.
-    let release;
-    const released = new Promise((resolve) => {
-      release = resolve;
-    });
-    await page.route("**/api/analyze", async (route) => {
-      await released;
-      await route.fulfill({ json: result });
-    });
-    await page.getByRole("button", { name: "New booklet, four investor types", exact: true }).click();
-    await page.getByText("This can take about 20 seconds. Keep this page open.", { exact: true }).waitFor();
-    assert.equal(await page.getByRole("button", { name: "Find past work", exact: true }).isDisabled(), true);
-    await page.screenshot({ path: `shots/loading-${width}.png`, fullPage: true });
-    release();
-    const glance = page.getByRole("heading", { name: "At a glance", exact: true });
-    await glance.waitFor();
-    assert.equal(await glance.evaluate((el) => el === document.activeElement), true);
-    assert.equal(await page.getByText("meaning 80%", { exact: true }).first().isVisible(), false);
-    assert.equal(
-      await page
-        .locator("details")
-        .filter({ has: page.getByRole("heading", { name: "What may affect this request", exact: true }) })
-        .getAttribute("open"),
-      "",
-    );
-    await noOverflow(page, `result-${width}`);
-    await checkContrast(page, `result-${width}`);
-    await page
-      .locator(".results")
-      .screenshot({ path: `shots/result-${width}.png`, style: ".topbar, .skip-link { visibility: hidden !important; }" });
-    scenarios++;
-
-    await page.getByRole("heading", { name: "What happened last time", exact: true }).click();
-    const cite = page.getByRole("button", { name: "note · 2026-03-17", exact: true }).first();
-    await cite.click();
-    const dialog = page.getByRole("dialog");
-    await dialog.waitFor();
-    assert.match(await dialog.locator(".hl").innerText(), /All four paths reached signing/);
-    const box = await dialog.locator(".hl").boundingBox();
-    assert.ok(box && box.y >= 0 && box.y + box.height <= 1000, "Cited paragraph must be in view");
-    assert.equal(await dialog.evaluate((el) => getComputedStyle(el).overscrollBehaviorY), "contain");
-    await checkContrast(page, `drawer-${width}`);
-    await page.screenshot({ path: `shots/source-${width}.png` });
-    await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))), true);
-    await page.keyboard.press("Escape");
-    assert.equal(await dialog.count(), 0);
-    assert.equal(await cite.evaluate((el) => el === document.activeElement), true);
-    scenarios++;
-
-    await page.getByRole("heading", { name: "Similar past cases", exact: true }).click();
-    assert.equal(await page.locator(".matched-card .work-days").count(), 3);
-    await page.route("**/api/feedback", (route) => route.fulfill({ status: 503, json: { error: "test failure" } }));
-    const yes = page.getByRole("button", { name: "Yes", exact: true }).first();
-    await yes.click();
-    await page.getByText("Feedback was not saved. Please try again.", { exact: true }).waitFor();
-    assert.equal(await yes.isEnabled(), true);
-    scenarios++;
-    await page.unroute("**/api/feedback");
-    let feedbackCalls = 0;
-    let finishFeedback;
-    const finished = new Promise((resolve) => {
-      finishFeedback = resolve;
-    });
-    await page.route("**/api/feedback", async (route) => {
-      feedbackCalls++;
-      await finished;
-      await route.fulfill({ json: { ok: true, backend: "memory" } });
-    });
-    await yes.click();
-    await page.getByText("Sending…", { exact: true }).waitFor();
-    assert.equal(await yes.isDisabled(), true);
-    await yes.evaluate((el) => {
-      el.click();
-      el.click();
-    });
-    finishFeedback();
-    await page.getByText("Received for now. It is lost when the server restarts.", { exact: true }).waitFor();
-    assert.equal(feedbackCalls, 1);
-    scenarios++;
-
-    // Exercise dark tokens on every requested page and on the result + drawer.
-    await page.emulateMedia({ colorScheme: "dark" });
-    await checkContrast(page, `result-dark-${width}`);
-    await noOverflow(page, `result-dark-${width}`);
-    await page
-      .locator(".results")
-      .screenshot({ path: `shots/result-dark-${width}.png`, style: ".topbar, .skip-link { visibility: hidden !important; }" });
-    await cite.click();
-    await dialog.waitFor();
-    await checkContrast(page, `drawer-dark-${width}`);
-    await page.screenshot({ path: `shots/source-dark-${width}.png` });
-    await page.getByRole("button", { name: "Close", exact: true }).click();
-    for (const [path, name] of [
-      ["/", "home"],
-      ["/about", "about"],
-      ["/cases", "library"],
-    ]) {
-      await page.goto(`${origin}${path}`, { waitUntil: "networkidle" });
-      await checkContrast(page, `${name}-dark-${width}`);
-      await noOverflow(page, `${name}-dark-${width}`);
-      await page.screenshot({ path: `shots/${name}-dark-${width}.png`, fullPage: true });
-    }
-    scenarios++;
-
-    await page.goto(origin, { waitUntil: "networkidle" });
-    await page.unroute("**/api/analyze");
-    await page.route("**/api/analyze", (route) =>
-      route.fulfill({
-        json: {
-          ...result,
-          briefing: {
-            ...result.briefing,
-            verdict: "no precedent",
-            headline: "No similar case was found in this library.",
-            howItWent: [],
-            differences: [],
-            plan: [],
-            reuse: [],
-            lessons: [],
-            openQuestions: ["Who will review the website wording?"],
-          },
-        },
-      }),
-    );
-    await page.getByRole("button", { name: "Outside this library: a website", exact: true }).click();
-    await page.getByRole("heading", { name: "Clarify the request first", exact: true }).waitFor();
-    assert.equal(await page.getByRole("heading", { name: "Suggested next steps", exact: true }).count(), 0);
-    assert.equal(await page.getByRole("button", { name: c.title, exact: true }).count(), 0);
-    await noOverflow(page, `no-precedent-${width}`);
-    scenarios++;
-
-    await page.unroute("**/api/analyze");
-    await page.route("**/api/analyze", (route) =>
-      route.fulfill({ status: 503, json: { error: "The comparison is unavailable. Try again or browse the cases." } }),
-    );
-    await page.getByRole("button", { name: "New booklet, four investor types", exact: true }).click();
-    const error = page.locator(".error[role=alert]");
-    await error.waitFor();
-    assert.equal(await error.evaluate((el) => el === document.activeElement), true);
-    assert.ok((await page.getByLabel("What do you need to build or check?", { exact: true }).inputValue()).length > 15);
-    assert.equal(await page.getByRole("button", { name: "Try again", exact: true }).isVisible(), true);
-    await checkContrast(page, `error-${width}`);
-    scenarios++;
-    assert.deepEqual(errors, []);
+    const ctx = {
+      page,
+      width,
+      origin,
+      folder,
+      data,
+      evidence,
+      shot,
+      example,
+      check,
+      audit,
+    };
+    await checkLibraries(ctx);
+    await checkResults(ctx);
+    assert.deepEqual(errors, [], "No browser or hydration errors");
     await page.close();
   }
+  for (const width of [768, 1024]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.goto(origin, { waitUntil: "networkidle" });
+    await shot(page, "start", width);
+    await example(page, "forms", 0);
+    await shot(page, "forms-result", width);
+    await page.close();
+  }
+  const compare = await browser.newPage({
+    viewport: { width: 1440, height: 1000 },
+  });
+  // Local files become data URLs; browser never navigates to an external site.
+  const png = (path) =>
+    `data:image/png;base64,${readFileSync(path).toString("base64")}`;
+  await compare.goto(origin, { waitUntil: "networkidle" });
+  const tokens = await compare.evaluate(() =>
+    ["canvas", "text", "surface"]
+      .map(
+        (t) =>
+          `--${t}:${getComputedStyle(document.documentElement).getPropertyValue(`--${t}`)};`,
+      )
+      .join(""),
+  );
+  for (const state of ["forms-start", "forms-result"]) {
+    await compare.setContent(
+      `<style>:root{${tokens}}body{margin:0;background:var(--canvas);color:var(--text);font:16px sans-serif}main{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;background:var(--surface)}figcaption{padding:16px}img{width:100%;display:block}</style><main><figure><figcaption>shadcn reference · 1440</figcaption><img src="${png(".v0ref/shadcn/full-1440.png")}"></figure><figure><figcaption>Memory Bank · ${state}</figcaption><img src="${png(`${folder}/${state}-viewport-1440.png`)}"></figure></main>`,
+    );
+    await compare.screenshot({
+      path: `${folder}/compare-${state}.png`,
+      fullPage: true,
+    });
+  }
+  await compare.close();
+  writeFileSync(
+    `${folder}/evidence.json`,
+    JSON.stringify({ scenarios, evidence }, null, 2),
+  );
   console.log(
-    `Browser scenarios passed: ${scenarios}. Screenshots: shots/. Includes light/dark contrast, keyboard focus, loading, feedback and no-precedent states.`,
+    `Preview passed: ${scenarios} assertions/scenarios. Screenshots and real-response evidence: ${folder}`,
   );
 } finally {
   await browser.close();

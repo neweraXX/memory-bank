@@ -1,119 +1,131 @@
-import { DemoLabel, DetailSection, Icon } from "../ui.tsx";
+import { DetailSection, Icon } from "../ui.tsx";
+import { LIBRARIES, libraryHref, parseLibrary } from "@/lib/libraries.ts";
+import { getCases } from "@/lib/cases.ts";
+import { notFound } from "next/navigation";
 
-export const metadata = { title: "How it works · Memory Bank" };
+export const metadata = { title: "How it works | Memory Bank" };
 
-export default function About() {
+export default async function About({
+  searchParams,
+}: {
+  searchParams: Promise<{ library?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  let libraryId;
+  try {
+    libraryId = parseLibrary(query.library);
+  } catch {
+    notFound();
+  }
+  const library = LIBRARIES[libraryId];
   return (
     <article className="about">
       <header className="page-heading">
-        <p className="eyebrow">How it works</p>
-        <h1>Find the notes. Check what still fits.</h1>
+        <p className="eyebrow">{library.name}</p>
+        <h1>How it works</h1>
         <p className="lede">
-          Old tickets and emails can save a fresh search. Memory Bank brings related form work together for your review.
+          {library.name}: use earlier work to decide what to confirm before
+          agreeing to a new request.
         </p>
-        <DemoLabel />
       </header>
-      <div className="about-grid">
-        <section className="panel about-card">
-          <h2>
-            <Icon name="search" />
-            What it helps you do
-          </h2>
-          <ul className="plain-list">
-            <li>Find an earlier form build or QA issue.</li>
-            <li>See the time planned, time used and outcome.</li>
-            <li>Open the source notes before reusing work.</li>
-          </ul>
-        </section>
-        <section className="panel about-card">
-          <h2>
-            <Icon name="info" />
-            Where its help stops
-          </h2>
-          <ul className="plain-list">
-            <li>It does not build, test or approve your form.</li>
-            <li>It cannot confirm an old condition still applies.</li>
-            <li>It does not approve wording or give legal advice.</li>
-          </ul>
-        </section>
-      </div>
-      <section className="panel about-card">
-        <h2>
-          <Icon name="check" />
-          Three checks before you reuse
-        </h2>
-        <ol className="about-checks">
-          <li>
-            <span className="step-number" aria-hidden="true">
-              01
-            </span>
-            <div>
-              <b>Read the source.</b>
-              <p>
-                Does the note support the suggestion? The checker confirms only that the source exists. The draft
-                summary has no source links.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span className="step-number" aria-hidden="true">
-              02
-            </span>
-            <div>
-              <b>Compare with this booklet.</b>
-              <p>
-                Check the version, investor type and language. Test each affected investor type through signing, then
-                change earlier answers and test again.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span className="step-number" aria-hidden="true">
-              03
-            </span>
-            <div>
-              <b>Confirm the next review.</b>
-              <p>Ask who will check the form and whether there is time to retest.</p>
-            </div>
-          </li>
-        </ol>
-        <p className="footnote">
-          Review prompts for this demo, not an industry checklist. No similar case means none found in this library.
+      <ol className="process-map" aria-label="From request to review">
+        <li>
+          <Icon name="note" />
+          <strong>Your request</strong>
+          <span>Scope, documents, deadline</span>
+        </li>
+        <li>
+          <Icon name="compare" />
+          <strong>Compare past work</strong>
+          <span>Timing, changes, people</span>
+        </li>
+        <li>
+          <Icon name="plan" />
+          <strong>Confirm before starting</strong>
+          <span>Read the notes and ask</span>
+        </li>
+      </ol>
+      <section>
+        <h2>Start with the request</h2>
+        <p>
+          {library.requestHint} Memory Bank finds related cases within the
+          selected library and compares the new work with the closest past case.
+        </p>
+        <p>
+          Start with an example or describe your own request. If a comparison is
+          unavailable, you can still browse the case library and read the
+          original notes.
         </p>
       </section>
-      <DetailSection title="About the demo" icon="case" level={2}>
+      <section>
+        <h2>Read the decision, then check it</h2>
+        <ul>
+          <li>
+            Compare working days planned and actually used. Past timing is not
+            an estimate for your request.
+          </li>
+          <li>Confirm the questions and next steps before starting.</li>
+          <li>Compare the systems, scope, constraints and review needed.</li>
+        </ul>
         <p>
-          Kestrel Forms and all eight funds, cases and people are made up. Saved work is described in notes; files are
-          not attached.
+          Memory Bank helps review past evidence. Confirm that past conditions
+          and approvals apply to the current request before acting.
+        </p>
+      </section>
+      <section>
+        <h2>Open the evidence</h2>
+        <p>
+          Read the source notes before reusing a suggestion. The checker
+          confirms only that a source id exists, not that the note supports the
+          text. The draft summary has no source links.
         </p>
         <p>
-          Examples need a rebuilt search index and, unless precomputed, an available AI service. The Case Library can be
-          browsed without them.
+          Check the affected paths and assumptions against the new request.
+          Confirm who will review the work and whether there is time to retest.
         </p>
         <p>
-          Feedback can affect later suggestions. The live demo stores it in server memory, so it is lost on restart.
+          These are review prompts for this demo, not an industry checklist. “No
+          similar case” means none found in this library.
+        </p>
+      </section>
+      <section>
+        <h2>What the demo contains</h2>
+        <p>
+          This library contains {getCases(libraryId).length} fictional cases.
+          Organisations and people are invented; named external systems in
+          software delivery describe context. Saved work is described in notes;
+          files are not attached.
+        </p>
+        <p>
+          Feedback can affect later suggestions. The live demo stores it in
+          server memory, so it is lost on restart.
+        </p>
+      </section>
+      <DetailSection
+        title="Technical details"
+        icon="info"
+        className="technical"
+      >
+        <p>
+          Search combines meaning (45%), words (20%) and structured fields
+          (35%), with a bounded feedback adjustment. Existing score thresholds
+          label close, partial or absent matches.
+        </p>
+        <p>
+          A model extracts the request and drafts a comparison from selected
+          cases. Source-id checks do not verify that the text is supported.
+          No-precedent results show clarification questions, with no reuse plan
+          or past lessons.
+        </p>
+        <p>
+          Volume is compared only when units match. Languages must be explicitly
+          stated. Caches include data and prompt hashes; ranking is calculated
+          again for each request.
         </p>
       </DetailSection>
-      <DetailSection title="Technical details" icon="info" className="technical" level={2}>
-        <p>
-          Search combines meaning (45%), words (20%) and structured fields (35%), with a bounded feedback adjustment.
-          Existing score thresholds label close, partial or absent matches.
-        </p>
-        <p>
-          A model extracts the request and drafts a comparison from selected cases. Source-id checks do not verify that
-          the text is supported. No-precedent results show clarification questions, with no reuse plan or past lessons.
-        </p>
-        <p>
-          Volume is compared only when units match. Languages must be explicitly stated. Caches include data and prompt
-          hashes; ranking is calculated again for each request.
-        </p>
-      </DetailSection>
-      <div className="about-footer">
-        <a className="btn" href="/cases">
-          Explore the Case Library
-          <Icon name="arrow" />
-        </a>
-      </div>
+      <a className="btn" href={libraryHref("/cases", libraryId)}>
+        Explore the Case Library
+      </a>
     </article>
   );
 }

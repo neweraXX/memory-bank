@@ -2,16 +2,16 @@
 // past case. Deterministic on purpose: these are the checks an experienced
 // teammate would run, and they must not depend on the model's mood.
 
-import { CASES } from "./cases.ts";
+import { getCases } from "./cases.ts";
+import type { LibraryId } from "./libraries.ts";
 import type { Difference, PastCase, RequestProfile } from "./types.ts";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const lc = (xs: string[] = []) => xs.map((x) => x.toLowerCase());
 
-// Systems the team has touched at least once, anywhere in the library.
-const KNOWN_SYSTEMS = new Set(CASES.flatMap((c) => lc(c.attributes.systems)));
-
-export function compare(p: RequestProfile, c: PastCase): Difference[] {
+export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "forms"): Difference[] {
+  const cases = getCases(libraryId);
+  const knownSystems = new Set(cases.flatMap((c) => lc(c.attributes.systems)));
   const out: Difference[] = [];
   const a = c.attributes;
 
@@ -39,7 +39,7 @@ export function compare(p: RequestProfile, c: PastCase): Difference[] {
   // Systems
   const newSystems = lc(p.systems).filter((s) => !lc(a.systems).includes(s));
   for (const s of newSystems) {
-    const everDone = KNOWN_SYSTEMS.has(s);
+    const everDone = knownSystems.has(s);
     const label = p.systems.find((x) => x.toLowerCase() === s) ?? s;
     out.push({
       dimension: "Systems",
@@ -85,7 +85,9 @@ export function compare(p: RequestProfile, c: PastCase): Difference[] {
       before: a.languages?.join(", ") || "Not recorded",
       now: p.languages?.join(", ") ?? newLangs.join(", "),
       risk: nonEn(a.languages).length ? "medium" : "high",
-      note: `Additional language compared with ${c.id}. Confirm who supplies and reviews the wording, then check questions, instructions and paths.`,
+      note: libraryId === "forms"
+        ? `Additional language compared with ${c.id}. Confirm who supplies and reviews the wording, then check questions, instructions and paths.`
+        : `Additional language compared with ${c.id}. Confirm data encoding, sample records and who can review them; do not assume the previous checks cover this request.`,
       source: "rule",
     });
   }
@@ -97,7 +99,9 @@ export function compare(p: RequestProfile, c: PastCase): Difference[] {
       before: a.region,
       now: p.region,
       risk: /residen|only|gdpr|singapore|eu/i.test(p.region) ? "medium" : "low",
-      note: "Different region. Ask whether this changes the supplied booklet or the review needed for this request.",
+      note: libraryId === "forms"
+        ? "Different region. Ask whether this changes the supplied booklet or the review needed for this request."
+        : "Different region. Confirm residency constraints, the application region and the review needed for this request.",
       source: "rule",
     });
   }

@@ -6,6 +6,7 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 data/feedback.local.json
+data/libraries/*/feedback.local.json
 .vercel
 .DS_Store
 shots/

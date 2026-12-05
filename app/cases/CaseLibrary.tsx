@@ -2,104 +2,201 @@
 
 import { useMemo, useState } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "../CaseDrawer.tsx";
-import { DemoLabel, Icon, WorkDays, niceDate } from "../ui.tsx";
+import { Icon, niceDate } from "../ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
+import { LIBRARIES, libraryHref, type LibraryId } from "@/lib/libraries.ts";
 
-export default function CaseLibrary({ cases }: { cases: PastCase[] }) {
+const PAGE_SIZE = 12;
+export default function CaseLibrary({
+  cases,
+  libraryId,
+}: {
+  cases: PastCase[];
+  libraryId: LibraryId;
+}) {
+  const library = LIBRARIES[libraryId];
   const [type, setType] = useState("All");
+  const [outcome, setOutcome] = useState("All");
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<PastCase | null>(null);
-  const types = ["All", ...new Set(cases.map((c) => c.type))];
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return cases
       .filter((c) => type === "All" || c.type === type)
-      .filter((c) => !needle || JSON.stringify(c).toLowerCase().includes(needle))
+      .filter((c) => outcome === "All" || c.outcome === outcome)
+      .filter(
+        (c) => !needle || JSON.stringify(c).toLowerCase().includes(needle),
+      )
       .sort((a, b) => b.opened.localeCompare(a.opened));
-  }, [cases, type, q]);
-
+  }, [cases, type, outcome, q]);
+  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const rows = shown.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+  function clear() {
+    setType("All");
+    setOutcome("All");
+    setQ("");
+    setPage(1);
+  }
   return (
     <>
-      <header className="page-heading">
-        <p className="eyebrow">Kestrel Forms / The case notes</p>
-        <h1>Case Library</h1>
-        <p className="lede">
-          Eight made-up form builds, document changes, QA checks and support cases. Open one to see what happened.
-        </p>
-        <DemoLabel />
+      <header className="page-heading heading-with-action">
+        <div>
+          <p className="eyebrow">{library.name}</p>
+          <h1>Case library</h1>
+          <p className="lede">
+            {cases.length} past cases. Find the work, read the notes, check what
+            carries over.
+          </p>
+        </div>
+        <a className="btn" href={libraryHref("/", libraryId)}>
+          New request
+          <Icon name="arrow" />
+        </a>
       </header>
-      <section className="panel library-toolbar" aria-label="Filter cases">
+      <section className="library-toolbar" aria-label="Filter cases">
         <div className="library-search">
-          <label className="filter-label" htmlFor="case-search">
-            Find a case
-          </label>
+          <label htmlFor="case-search">Find a case</label>
           <input
             id="case-search"
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Try trust, signing or a booklet version…"
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search titles, people or case notes"
           />
         </div>
         <div>
-          <span className="filter-label" id="type-label">
-            Type of work
-          </span>
-          <div className="filter-types" role="group" aria-labelledby="type-label">
-            {types.map((t) => (
-              <button key={t} className="chip" aria-pressed={type === t} onClick={() => setType(t)}>
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-      <p className="library-count" role="status" aria-live="polite">
-        {shown.length} of {cases.length} cases
-      </p>
-      {shown.length ? (
-        <div className="library-grid">
-          {shown.map((c) => (
-            <article className="case-card library-card" key={c.id}>
-              <div className="case-card-header">
-                <span className="small muted">
-                  {c.id} · {c.type}
-                </span>
-                <OutcomeBadge c={c} />
-              </div>
-              <h2 className="case-card-title">
-                <button className="text-link" onClick={() => setOpen(c)}>
-                  {c.title}
-                </button>
-              </h2>
-              <p>{c.client.name}</p>
-              <div className="case-bottom">
-                <div>
-                  <p className="case-card-meta">
-                    Owner: <PersonName p={c.owner} />
-                  </p>
-                  <p className="case-card-meta">Opened {niceDate(c.opened)}</p>
-                </div>
-                <WorkDays planned={c.estimateDays} actual={c.actualDays} />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <section className="panel empty-state">
-          <h2>No cases match these filters</h2>
-          <p>Try a shorter word or show all types of work.</p>
-          <button
-            className="chip"
-            onClick={() => {
-              setType("All");
-              setQ("");
+          <label htmlFor="work-type">Type of work</label>
+          <select
+            id="work-type"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value);
+              setPage(1);
             }}
           >
-            <Icon name="reuse" />
+            {["All", ...library.workTypes].map((t) => (
+              <option key={t} value={t}>
+                {t === "All" ? "All work types" : t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="outcome">Outcome</label>
+          <select
+            id="outcome"
+            value={outcome}
+            onChange={(e) => {
+              setOutcome(e.target.value);
+              setPage(1);
+            }}
+          >
+            {["All", "On time", "Late", "Escalated", "Cancelled"].map((o) => (
+              <option key={o} value={o}>
+                {o === "All" ? "All outcomes" : o}
+              </option>
+            ))}
+          </select>
+        </div>
+        {(q || type !== "All" || outcome !== "All") && (
+          <button className="chip" onClick={clear}>
+            Clear filters
+          </button>
+        )}
+      </section>
+      <p className="library-count small muted" role="status" aria-live="polite">
+        {shown.length} of {cases.length} cases
+        {shown.length > PAGE_SIZE
+          ? ` · Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, shown.length)}`
+          : ""}
+      </p>
+      {shown.length ? (
+        <div className="table-frame">
+          <table className="library-table responsive-table">
+            <caption>
+              Past work in {library.name}. Timing is in working days; outcome
+              records whether the due date was met.
+            </caption>
+            <thead>
+              <tr>
+                {["Case", "Work type", "Owner", "Working days", "Outcome"].map(
+                  (label) => (
+                    <th scope="col" key={label}>
+                      {label}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id} className="library-row">
+                  <th scope="row" data-label="Case">
+                    <button className="text-link" onClick={() => setOpen(c)}>
+                      {c.title}
+                    </button>
+                    <span className="case-reference">
+                      {c.id} · {c.client.name} · {niceDate(c.opened)}
+                    </span>
+                  </th>
+                  <td data-label="Work type">{c.type}</td>
+                  <td data-label="Owner">
+                    <PersonName p={c.owner} />
+                  </td>
+                  <td data-label="Working days">
+                    <span className="table-days">
+                      <b>{c.actualDays}</b> actual
+                      <span className="small muted">
+                        {c.estimateDays} planned
+                      </span>
+                    </span>
+                  </td>
+                  <td data-label="Outcome">
+                    <OutcomeBadge c={c} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <section className="empty-state card">
+          <Icon name="search" />
+          <h2>No cases match these filters</h2>
+          <p>Try a shorter word or show all types of work and outcomes.</p>
+          <button className="chip" onClick={clear}>
             Clear filters
           </button>
         </section>
+      )}
+      {shown.length > PAGE_SIZE && (
+        <nav className="pagination" aria-label="Case pages">
+          <span className="small muted" role="status">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            className="chip"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <button
+            className="chip"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </button>
+        </nav>
       )}
       {open && <CaseDrawer c={open} onClose={() => setOpen(null)} />}
     </>

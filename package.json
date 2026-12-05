@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run check:colors && next build",
+    "check:colors": "node scripts/check-colors.mjs",
     "start": "next start",
     "index": "node scripts/build-index.ts",
     "typecheck": "tsc --noEmit",
@@ -14,6 +15,7 @@
   },
   "type": "module",
   "dependencies": {
+    "motion": "^15.0.1",
     "next": "^16.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

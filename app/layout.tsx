@@ -1,33 +1,34 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Geist } from "next/font/google";
 import "./globals.css";
-import { Icon } from "./ui.tsx";
 import Navigation from "./Navigation.tsx";
+
+const geist = Geist({
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Memory Bank",
   description:
-    "Compare past form builds and QA notes before starting a new investor form. A fictional Kestrel Forms demo.",
+    "Compare past work across form digitisation, software delivery and application support. Fictional demo libraries.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en">
+    <html lang="en" className={geist.className}>
       <body>
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <header className="topbar">
-          <a href="/" className="brand">
-            <span className="brand-mark">
-              <Icon name="note" />
-            </span>
-            Memory Bank
-          </a>
-          <Navigation />
-        </header>
-        <main id="main-content" tabIndex={-1}>
-          {children}
-        </main>
+        <Suspense>
+          <Navigation>{children}</Navigation>
+        </Suspense>
       </body>
     </html>
   );

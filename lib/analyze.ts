@@ -7,9 +7,9 @@ import { getVotes } from "./feedback.ts";
 import { chatJson, embed } from "./llm.ts";
 import { rank, verdictFor } from "./search.ts";
 import { assertIndexReady } from "./validate-index.ts";
-import { PROFILE_PROMPT, briefingPrompt } from "./prompts.ts";
+import { profilePrompt, briefingPrompt } from "./prompts.ts";
+import { LIBRARIES, parseLibrary, type LibraryId } from "./libraries.ts";
 import {
-  WORK_TYPES,
   type AnalyzeResult,
   type Briefing,
   type Cited,
@@ -21,6 +21,7 @@ import {
 
 interface Options {
   fresh?: boolean;
+  libraryId?: LibraryId;
 }
 
 // Apply this after cache reads too: weak matches must not become a suggested plan.
@@ -37,30 +38,33 @@ export function applyVerdict(briefing: Briefing, verdict: Briefing["verdict"]): 
     lessons: [],
     openQuestions: openQuestions.length
       ? openQuestions
-      : ["What needs to be delivered, and who will review it?", "Which documents, languages and deadline apply?"],
+      : ["What needs to be delivered, and who will review it?", "Which systems, constraints and deadline apply?"],
   };
 }
 
 export async function analyze(requestText: string, options: Options = {}): Promise<AnalyzeResult> {
+  const libraryId = parseLibrary(options.libraryId);
   const timingsMs: Record<string, number> = {};
   const start = Date.now();
   const { profile, matches, verdict, model, cachedProfile } = await retrieve(requestText, options);
   timingsMs.retrieve = Date.now() - start;
-  const top = matches.slice(0, 3).map((m) => getCase(m.caseId)!);
-  const ruleDiffs = verdict === "no precedent" || !top[0] ? [] : compare(profile, top[0]);
+  const top = matches.slice(0, 3).map((m) => getCase(m.caseId, libraryId)!);
+  const ruleDiffs = verdict === "no precedent" || !top[0] ? [] : compare(profile, top[0], libraryId);
   const key = briefingKey(
     requestText,
     top.map((c) => c.id),
     verdict,
+    undefined,
+    libraryId,
   );
-  let written = options.fresh ? undefined : getBriefing(key);
+  let written = options.fresh ? undefined : getBriefing(key, libraryId);
   const cachedBriefing = Boolean(written);
   if (!written) {
     const writingStart = Date.now();
     const cases = verdict === "no precedent" ? [] : top;
     const response = await chatJson<RawBriefing>(
       [
-        { role: "system", content: briefingPrompt(verdict) },
+        { role: "system", content: briefingPrompt(verdict, libraryId) },
         {
           role: "user",
           content: JSON.stringify({
@@ -102,29 +106,30 @@ export async function analyze(requestText: string, options: Options = {}): Promi
 }
 
 export async function retrieve(requestText: string, options: Options = {}) {
+  const libraryId = parseLibrary(options.libraryId);
   // Empty files are deliberate placeholders until rebuilt with a real key.
   // Do not spend an API call or present incomplete ranking as a valid verdict.
-  assertIndexReady();
-  let hit = options.fresh ? undefined : getProfile(requestText);
+  assertIndexReady(libraryId);
+  let hit = options.fresh ? undefined : getProfile(requestText, libraryId);
   const cachedProfile = Boolean(hit);
-  const votesP = getVotes();
+  const votesP = getVotes(libraryId);
   if (!hit) {
-    const [{ profile, model }, [vector]] = await Promise.all([profileRequest(requestText), embed([requestText])]);
+    const [{ profile, model }, [vector]] = await Promise.all([profileRequest(requestText, libraryId), embed([requestText])]);
     hit = { profile, vector, model };
-    putProfile(requestText, hit);
+    putProfile(requestText, hit, libraryId);
   }
-  const matches = rank(hit.profile, requestText, hit.vector, await votesP);
+  const matches = rank(hit.profile, requestText, hit.vector, await votesP, 5, libraryId);
   return { profile: hit.profile, matches, verdict: verdictFor(matches), model: hit.model, cachedProfile };
 }
 
-async function profileRequest(text: string) {
+async function profileRequest(text: string, libraryId: LibraryId) {
   const { data, model } = await chatJson<RequestProfile>([
-    { role: "system", content: PROFILE_PROMPT },
+    { role: "system", content: profilePrompt(libraryId) },
     { role: "user", content: text },
   ]);
   const profile: RequestProfile = {
     summary: asText(data.summary),
-    type: (WORK_TYPES as readonly string[]).includes(data.type) ? data.type : "Other",
+    type: LIBRARIES[libraryId].workTypes.includes(data.type) ? data.type : "Other",
     systems: Array.isArray(data.systems) ? data.systems.map(String) : [],
     volume: num(data.volume),
     volumeUnit: data.volumeUnit ? String(data.volumeUnit) : undefined,
@@ -159,7 +164,7 @@ function asText(x: unknown): string {
 }
 
 // Source ids already show as buttons under each line; repeating them inside the sentence is noise.
-const dropInlineIds = (text: string) => text.replace(/\s*\((?:KF-\d+(?:#\d+)?(?:,\s*)?)+\)/g, "");
+const dropInlineIds = (text: string) => text.replace(/\s*\((?:(?:KF|KST|SUP)-\d+(?:#\d+)?(?:,\s*)?)+\)/g, "");
 export function verify(raw: RawBriefing, verdict: Briefing["verdict"], cases: PastCase[], ruleDiffs: Difference[]) {
   const allowed = new Set(cases.flatMap((c) => [c.id, ...c.timeline.map((e) => e.id)]));
   let dropped = 0;

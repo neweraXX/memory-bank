@@ -1,0 +1,20 @@
+{
+  "id": "it",
+  "name": "Software delivery",
+  "description": "Compare past software migrations, integrations, access setup, reporting and performance work.",
+  "workTypes": [
+    "Data migration",
+    "SSO & provisioning",
+    "Integration",
+    "Reporting",
+    "Performance",
+    "Onboarding & templates"
+  ],
+  "volumeUnits": [
+    "records",
+    "users",
+    "documents"
+  ],
+  "context": "A fictional software delivery team handling migrations, SSO and provisioning, integrations, reporting, performance and onboarding. Named third-party systems are request context, not endorsements.",
+  "requestHint": "Include the systems, data volume, constraints and deadline if known."
+}

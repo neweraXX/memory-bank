@@ -5,17 +5,30 @@ import { Icon, WorkDays, niceDate } from "./ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
 
 export function OutcomeBadge({ c }: { c: PastCase }) {
-  const cls = c.outcome === "On time" ? "low" : c.outcome === "Late" ? "medium" : "high";
+  const cls =
+    c.outcome === "On time" ? "low" : c.outcome === "Late" ? "medium" : "high";
   // Say what the label measures: a job can take more days than planned and still meet its date.
-  const label = c.outcome === "On time" ? "Met the due date" : c.outcome === "Late" ? "Missed the due date" : c.outcome;
-  return <span className={`badge ${cls}`}>{label}</span>;
+  const label =
+    c.outcome === "On time"
+      ? "Met the date"
+      : c.outcome === "Late"
+        ? "Missed the date"
+        : c.outcome;
+  return (
+    <span className={`badge ${cls}`}>
+      <Icon name={c.outcome === "On time" ? "check" : "info"} />
+      {label}
+    </span>
+  );
 }
 
 export function PersonName({ p }: { p: PastCase["owner"] }) {
   return (
     <>
       {p.name}
-      {p.status === "left" && <span className="person-left"> · left the team</span>}
+      {p.status === "left" && (
+        <span className="person-left"> (left the team)</span>
+      )}
     </>
   );
 }
@@ -34,7 +47,10 @@ export default function CaseDrawer({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const previousOverflow = document.body.style.overflow;
     dialog?.showModal();
     document.body.style.overflow = "hidden";
@@ -90,18 +106,20 @@ export default function CaseDrawer({
         </button>
       </div>
       <div className="drawer-content">
-        <p className="eyebrow">{c.type}</p>
         <h2 id="case-title">{c.title}</h2>
-        <p className="lede">Made-up Kestrel Forms case. Check the notes before reusing a suggestion.</p>
-        <div className="row" style={{ marginTop: 20 }}>
+        <p className="small muted">{c.type}</p>
+        <p className="lede">
+          Fictional case. Check the notes before reusing a suggestion.
+        </p>
+        <div className="row" style={{ marginTop: 24 }}>
           <OutcomeBadge c={c} />
           <span className="small muted">
-            {niceDate(c.opened)} → {niceDate(c.closed)}
+            {niceDate(c.opened)} to {niceDate(c.closed)}
           </span>
         </div>
         <dl className="case-facts">
           <div>
-            <dt>Fund</dt>
+            <dt>Client</dt>
             <dd>{c.client.name}</dd>
           </div>
           <div>
@@ -127,7 +145,8 @@ export default function CaseDrawer({
             <div>
               <dt>Scope</dt>
               <dd>
-                {c.attributes.volume.toLocaleString("en-US")} {c.attributes.volumeUnit}
+                {c.attributes.volume.toLocaleString("en-US")}{" "}
+                {c.attributes.volumeUnit}
               </dd>
             </div>
           )}
@@ -152,17 +171,11 @@ export default function CaseDrawer({
         </dl>
         <WorkDays planned={c.estimateDays} actual={c.actualDays} />
         <section>
-          <h3>
-            <Icon name="case" />
-            The request
-          </h3>
+          <h3>The request</h3>
           <p>“{c.request}”</p>
         </section>
         <section>
-          <h3>
-            <Icon name="note" />
-            What happened
-          </h3>
+          <h3>What happened</h3>
           <ol className="timeline">
             {c.timeline.map((e) => (
               <li
@@ -171,11 +184,13 @@ export default function CaseDrawer({
                 ref={e.id === highlight ? hlRef : undefined}
                 className={e.id === highlight ? "hl" : ""}
               >
-                {e.id === highlight && <span className="source-selected">Selected source</span>}
+                {e.id === highlight && (
+                  <span className="source-selected">Selected source</span>
+                )}
                 <div className="meta">
                   <Icon name="note" />
                   <span>
-                    {e.source} · {niceDate(e.date)}
+                    {e.source}, {niceDate(e.date)}
                   </span>
                   <span>{e.author}</span>
                 </div>
@@ -185,18 +200,12 @@ export default function CaseDrawer({
           </ol>
         </section>
         <section>
-          <h3>
-            <Icon name="check" />
-            How it ended
-          </h3>
+          <h3>How it ended</h3>
           <p>{c.resolution}</p>
         </section>
         {c.lessons.length > 0 && (
           <section>
-            <h3>
-              <Icon name="people" />
-              Lessons saved
-            </h3>
+            <h3>Lessons saved</h3>
             <ul className="cited">
               {c.lessons.map((l) => (
                 <li key={l}>{l}</li>
@@ -206,12 +215,11 @@ export default function CaseDrawer({
         )}
         {c.artifacts.length > 0 && (
           <section>
-            <h3>
-              <Icon name="reuse" />
-              Work to review for reuse
-            </h3>
-            <p className="small muted">Descriptions from case notes. Files are not attached to this demo.</p>
-            <ul className="cited" style={{ marginTop: 20 }}>
+            <h3>Work to review for reuse</h3>
+            <p className="small muted">
+              Descriptions from case notes. Files are not attached to this demo.
+            </p>
+            <ul className="cited" style={{ marginTop: 16 }}>
               {c.artifacts.map((a) => (
                 <li key={a.name}>
                   <h4>{a.name}</h4>

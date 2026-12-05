@@ -1,15 +1,13 @@
 // Two-level cache for the expensive, deterministic-enough LLM steps.
-//   - data/precomputed.json: optional generated results for sample requests.
+//   - data/libraries/<id>/precomputed.json: optional generated sample results.
 //   - an in-process Map for anything else seen during the life of the server.
 // Ranking is never cached: it must react to new team feedback immediately.
 // Briefings include ordered case ids, verdict and data/prompt versions in their key.
 
 import { createHash } from "node:crypto";
-import precomputed from "../data/precomputed.json" with { type: "json" };
-import cases from "../data/cases.json" with { type: "json" };
-import people from "../data/people.json" with { type: "json" };
-import index from "../data/index.json" with { type: "json" };
-import { PROFILE_PROMPT, briefingPrompt } from "./prompts.ts";
+import { LIBRARY_DATA } from "./library-data.ts";
+import { LIBRARIES, LIBRARY_IDS, type LibraryId } from "./libraries.ts";
+import { profilePrompt, briefingPrompt } from "./prompts.ts";
 import { env } from "./env.ts";
 import type { Briefing, RequestProfile } from "./types.ts";
 
@@ -29,8 +27,8 @@ interface Store {
   briefings: Record<string, CachedBriefing>;
 }
 
-const file = precomputed as unknown as Store;
 const runtime: Store = { profiles: {}, briefings: {} };
+const fileFor = (libraryId: LibraryId) => LIBRARY_DATA[libraryId].precomputed as unknown as Store;
 
 export const hashText = (text: string) =>
   createHash("sha256").update(text.trim().replace(/\s+/g, " ").toLowerCase()).digest("hex").slice(0, 20);
@@ -40,30 +38,37 @@ export function cacheVersion(data: unknown, prompts: unknown): string {
 }
 
 const config = env();
-export const CACHE_VERSION = cacheVersion(
-  { cases, people, index },
-  {
-    profile: PROFILE_PROMPT,
-    briefings: (["strong precedent", "partial precedent", "no precedent"] as const).map(briefingPrompt),
-    verification: "source-id-existence-v3-ai-row-cites",
-    // Only what changes the vectors. Chat model settings stay out on purpose: they differ between
-    // the build machine and the host, and would silently disable every precomputed sample.
-    models: [config.embedModel, config.embedDimensions],
-  },
-);
-export const profileKey = (text: string, version = CACHE_VERSION) => `${version}|${hashText(text)}`;
-export const briefingKey = (text: string, caseIds: string[], verdict: Briefing["verdict"], version = CACHE_VERSION) =>
-  `${profileKey(text, version)}|${caseIds.join(",")}|${verdict}`;
+export function libraryCacheVersion(libraryId: LibraryId = "forms") {
+  const { cases, people, index } = LIBRARY_DATA[libraryId];
+  return cacheVersion(
+    { cases, people, index, library: LIBRARIES[libraryId] },
+    {
+      profile: profilePrompt(libraryId),
+      briefings: (["strong precedent", "partial precedent", "no precedent"] as const).map((v) => briefingPrompt(v, libraryId)),
+      verification: "source-id-existence-v3-ai-row-cites",
+      // Chat settings differ between build and host; only embedding settings affect vectors.
+      models: [config.embedModel, config.embedDimensions],
+    },
+  );
+}
+const versions = Object.fromEntries(LIBRARY_IDS.map((id) => [id, libraryCacheVersion(id)])) as Record<LibraryId, string>;
+export const CACHE_VERSION = versions.forms;
+export const profileKey = (text: string, version?: string, libraryId: LibraryId = "forms") => `${libraryId}|${version ?? versions[libraryId]}|${hashText(text)}`;
+export const briefingKey = (text: string, caseIds: string[], verdict: Briefing["verdict"], version?: string, libraryId: LibraryId = "forms") =>
+  `${profileKey(text, version, libraryId)}|${caseIds.join(",")}|${verdict}`;
 
-export function getProfile(text: string): CachedProfile | undefined {
-  const k = profileKey(text);
+export function getProfile(text: string, libraryId: LibraryId = "forms"): CachedProfile | undefined {
+  const file = fileFor(libraryId);
+  const k = profileKey(text, undefined, libraryId);
   return runtime.profiles[k] ?? file.profiles?.[k];
 }
-export function putProfile(text: string, v: CachedProfile) {
-  runtime.profiles[profileKey(text)] = v;
+export function putProfile(text: string, v: CachedProfile, libraryId: LibraryId = "forms") {
+  runtime.profiles[profileKey(text, undefined, libraryId)] = v;
 }
 
-export function getBriefing(key: string): CachedBriefing | undefined {
+export function getBriefing(key: string, libraryId: LibraryId = "forms"): CachedBriefing | undefined {
+  if (!key.startsWith(`${libraryId}|`)) return undefined;
+  const file = fileFor(libraryId);
   return runtime.briefings[key] ?? file.briefings?.[key];
 }
 export function putBriefing(key: string, v: CachedBriefing) {
@@ -71,6 +76,7 @@ export function putBriefing(key: string, v: CachedBriefing) {
 }
 
 // Used by the precompute script to dump what was computed in this process.
-export function dumpRuntime(): Store {
-  return runtime;
+export function dumpRuntime(libraryId: LibraryId = "forms"): Store {
+  const onlyLibrary = <T,>(entries: Record<string, T>) => Object.fromEntries(Object.entries(entries).filter(([key]) => key.startsWith(`${libraryId}|`)));
+  return { profiles: onlyLibrary(runtime.profiles), briefings: onlyLibrary(runtime.briefings) };
 }

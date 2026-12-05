@@ -1,0 +1,27 @@
+{
+  "Vela Orin": {
+    "name": "Vela Orin",
+    "role": "L1 support analyst",
+    "status": "left"
+  },
+  "Tavi Neral": {
+    "name": "Tavi Neral",
+    "role": "Application specialist",
+    "status": "left"
+  },
+  "Sela Venn": {
+    "name": "Sela Venn",
+    "role": "L1 support analyst",
+    "status": "active"
+  },
+  "Oren Talvi": {
+    "name": "Oren Talvi",
+    "role": "Incident coordinator",
+    "status": "active"
+  },
+  "Miri Solen": {
+    "name": "Miri Solen",
+    "role": "Application specialist",
+    "status": "active"
+  }
+}

@@ -1,4 +1,5 @@
 import { WORK_TYPES, type Briefing } from "./types.ts";
+import { LIBRARIES, type LibraryId } from "./libraries.ts";
 
 // These exact prompts are included in the cache fingerprint.
 export const PROFILE_PROMPT = `You extract a request for Kestrel Forms, a made-up team that turns fund subscription booklets into online investor forms and checks them.
@@ -15,8 +16,16 @@ Return JSON with exactly these keys:
 - tags: 3 to 8 short lowercase topics such as branching, investor type, document version, missing question, signature, conditional required field
 Never invent numbers or assume a booklet language.`;
 
-export function briefingPrompt(verdict: Briefing["verdict"]) {
-  return `Help a form builder or QA reviewer at the fictional Kestrel Forms team assess a new request using the supplied past cases.
+export function profilePrompt(libraryId: LibraryId = "forms") {
+  if (libraryId === "forms") return PROFILE_PROMPT;
+  const library = LIBRARIES[libraryId];
+  return `Extract a request in this context: ${library.context}
+Return JSON with exactly: summary (one plain sentence), type (one of ${JSON.stringify([...library.workTypes, "Other"])}; Other for unrelated work), systems (only explicitly named tools), volume (explicit positive number or null), volumeUnit (explicit unit or null; typical units: ${library.volumeUnits.join(", ")}; never convert), deadlineDays (working days available, 2 weeks = 10, or null), languages (explicit human languages only or null), region (only explicitly stated or null), tags (3 to 8 short lowercase topics).
+Never invent facts, numbers, causes or constraints. Distinguish application incidents from requests for new delivery or business policy decisions. Similar words alone do not establish applicable precedent.`;
+}
+
+export function briefingPrompt(verdict: Briefing["verdict"], libraryId: LibraryId = "forms") {
+  const prompt = `Help a form builder or QA reviewer at the fictional Kestrel Forms team assess a new request using the supplied past cases.
 Use short English sentences and ordinary words.
 Hard rules:
 - Use only facts from the supplied cases. Frame decisions as specific to that case, never as industry practice or legal requirements.
@@ -41,4 +50,11 @@ Return JSON:
  "lessons": [{"text": "...", "cites": ["..."], "from": "..."}],
  "openQuestions": ["question to ask before starting"]
 }`;
+  if (libraryId === "forms") return prompt;
+  return prompt
+    .replace("Help a form builder or QA reviewer at the fictional Kestrel Forms team", `Context: ${LIBRARIES[libraryId].context}\nHelp the team`)
+    .replaceAll("KF-101", libraryId === "it" ? "KST-104" : "SUP-101")
+    .replace("an old path or rule applies to the new booklet", "a past workaround, cause or rule applies to the new request")
+    .replace("office staff who are not technical", "the requester and the responsible delivery or support roles")
+    .replace("form builder, QA reviewer, investor support", libraryId === "it" ? "delivery engineer, reviewer, application owner" : "L1 analyst, incident coordinator, application owner");
 }

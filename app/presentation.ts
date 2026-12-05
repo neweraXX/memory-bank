@@ -1,0 +1,89 @@
+import type { AnalyzeResult, PastCase } from "../lib/types.ts";
+
+// Presentation only: never changes the verdict, ranking or stored briefing.
+export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
+  const { verdict } = result.briefing;
+  const days = result.profile.deadlineDays;
+  if (verdict === "no precedent")
+    return {
+      label: "No similar case",
+      tone: "neutral",
+      title: "No similar case in this library",
+      note: "Clarify the request before choosing past work to reuse.",
+    };
+  const partial = verdict === "partial precedent";
+  const short = closest && days !== undefined && days < closest.actualDays;
+  const high = result.briefing.differences.some((d) => d.risk === "high");
+  return {
+    label: partial
+      ? "Partly similar"
+      : short || high
+        ? "Needs checking"
+        : "Related case found",
+    tone: short || high ? "medium" : "neutral",
+    title: short
+      ? `Not enough evidence to promise ${days} working ${days === 1 ? "day" : "days"}`
+      : partial
+        ? "Check which parts of the past work carry over"
+        : days === undefined
+          ? "Confirm the deadline before agreeing the work"
+          : high
+            ? "Resolve the open checks before agreeing the work"
+            : "Review the past case before agreeing the work",
+    note: short
+      ? `The closest past job took ${closest.actualDays} working days. Confirm scope, review and retesting time; past timing is not an estimate.${partial ? " This is only a partial match." : ""}`
+      : "Confirm scope, timing and who will review the work. Past timing is not an estimate.",
+  };
+}
+
+export function sameWorkHistory(cases: PastCase[], type: string) {
+  const same = cases.filter((c) => c.type === type);
+  return same.length >= 3
+    ? {
+        total: same.length,
+        missed: same.filter((c) => c.outcome === "Late").length,
+      }
+    : null;
+}
+
+export function matchReason(reason: string) {
+  return reason
+    .replace(/^Same kind of work: /, "Both involve ")
+    .replace(/^Same system: /, "Both use ")
+    .replace(/^Same additional language: /, "Both include ")
+    .replace(/^Shared topics: /, "The notes also mention ")
+    .replace(/[_-]/g, " ");
+}
+
+export function exampleDescription(
+  libraryId: string,
+  label: string,
+  index: number,
+) {
+  if (
+    libraryId === "support" &&
+    label === "Mobile sync with a different response"
+  )
+    return "Looks close; check the error before reusing the earlier response.";
+  if (
+    libraryId === "support" &&
+    label === "Similar totals, unrelated business decision"
+  )
+    return "Similar figures can look close. Check the business question before reusing.";
+  if (index === 0)
+    return libraryId === "forms"
+      ? "A new booklet arrives mid-build. Is the deadline still realistic?"
+      : libraryId === "it"
+        ? "Compare the scope, timing and checks with earlier delivery work."
+        : "Compare the symptoms and check what L1 can safely do next.";
+  return libraryId === "forms"
+    ? [
+        "",
+        "Compare the scope for four investor types.",
+        "Review support needed before the deadline.",
+        "Check the form against the booklet.",
+        "Check what carries over to a different form.",
+        "Explore a request outside this library.",
+      ][index] || "Review the related case notes."
+    : "Review the match, differences and source notes.";
+}

@@ -5,8 +5,8 @@ import { CASES } from "../lib/cases.ts";
 import { applyVerdict, verify } from "../lib/analyze.ts";
 import { briefingKey, cacheVersion, profileKey } from "../lib/cache.ts";
 import { validateIndexIds } from "../lib/validate-index.ts";
-import samples from "../data/samples.json" with { type: "json" };
-import index from "../data/index.json" with { type: "json" };
+import samples from "../data/libraries/forms/samples.json" with { type: "json" };
+import index from "../data/libraries/forms/index.json" with { type: "json" };
 import { WORK_TYPES, type Briefing, type RequestProfile } from "../lib/types.ts";
 
 const profile: RequestProfile = {
@@ -91,7 +91,7 @@ test("sample references and work types belong to the current eight-case library"
   const ids = new Set(CASES.map((c) => c.id));
   assert.equal(ids.size, 8);
   for (const c of CASES) {
-    assert.ok(WORK_TYPES.includes(c.type));
+    assert.ok((WORK_TYPES as readonly string[]).includes(c.type));
     assert.ok(c.timeline.length >= 4);
     assert.ok(c.timeline.every((entry) => entry.id.startsWith(`${c.id}#`)));
   }

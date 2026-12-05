@@ -2,33 +2,37 @@
 // verdict right (including saying "no precedent" when there is none)?
 //   npm run eval
 
-import { loadEnvFile } from "node:process";
-import { readFileSync } from "node:fs";
+import { retrieve } from "../lib/analyze.ts";
+import { LIBRARY_DATA } from "../lib/library-data.ts";
+import { assertIndexReady } from "../lib/validate-index.ts";
+import { selectedLibraries } from "./libraries.ts";
 
-try {
-  loadEnvFile(".env.local");
-} catch {}
-
-const { retrieve } = await import("../lib/analyze.ts");
-const samples: { label: string; text: string; expectTop: string[]; expectVerdict: string }[] = JSON.parse(
-  readFileSync("data/samples.json", "utf8"),
-);
-
-let hits = 0;
-let verdictOk = 0;
-for (const s of samples) {
-  const r = await retrieve(s.text);
-  const top = r.matches[0];
-  const hit = s.expectTop.length === 0 ? true : Boolean(top && s.expectTop.includes(top.caseId));
-  const vOk = r.verdict === s.expectVerdict;
-  hits += hit ? 1 : 0;
-  verdictOk += vOk ? 1 : 0;
-  console.log(
-    `${hit ? "✓" : "✗"} ${vOk ? "✓" : "✗"}  ${s.label}\n     top: ${r.matches
-      .slice(0, 3)
-      .map((m) => `${m.caseId} ${m.score.toFixed(2)} (sem ${m.signals.semantic.toFixed(2)} kw ${m.signals.keyword.toFixed(2)} attr ${m.signals.attributes.toFixed(2)})`)
-      .join(" | ")}\n     verdict: ${r.verdict} (expected ${s.expectVerdict}); type: ${r.profile.type}; systems: ${r.profile.systems.join(", ")}`,
-  );
+for (const libraryId of selectedLibraries()) {
+  const { samples } = LIBRARY_DATA[libraryId];
+  let hits = 0;
+  let verdictOk = 0;
+  try {
+    assertIndexReady(libraryId);
+    for (const s of samples) {
+      try {
+        const r = await retrieve(s.text, { libraryId });
+        const top = r.matches[0];
+        const hit = !s.expectTop.length || Boolean(top && s.expectTop.includes(top.caseId));
+        const vOk = r.verdict === s.expectVerdict;
+        hits += Number(hit);
+        verdictOk += Number(vOk);
+        console.log(
+          `${libraryId}/${s.label}: top ${top?.caseId ?? "none"}; ${r.verdict} (expected ${s.expectVerdict}); ` +
+          `top ${hit ? "PASS" : "FAIL"}, verdict ${vOk ? "PASS" : "FAIL"}\n  ` +
+          r.matches.slice(0, 3).map((m) => `${m.caseId} ${m.score.toFixed(2)} (sem ${m.signals.semantic.toFixed(2)} kw ${m.signals.keyword.toFixed(2)} attr ${m.signals.attributes.toFixed(2)})`).join(" | "),
+        );
+      } catch (error) {
+        console.error(`${libraryId}/${s.label}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  } catch (error) {
+    console.error(`${libraryId}: ${error instanceof Error ? error.message : error}`);
+  }
+  console.log(`${libraryId}: top-1 hit ${hits}/${samples.length}; verdict ${verdictOk}/${samples.length}`);
+  if (hits !== samples.length || verdictOk !== samples.length) process.exitCode = 1;
 }
-console.log(`\nTop-1 hit: ${hits}/${samples.length}   Verdict: ${verdictOk}/${samples.length}`);
-if (hits !== samples.length || verdictOk !== samples.length) process.exitCode = 1;

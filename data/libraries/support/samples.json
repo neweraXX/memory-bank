@@ -1,0 +1,47 @@
+[
+  {
+    "label": "Order queue after an expired route",
+    "text": "84 accepted Ordelin orders are missing from Relaymere dispatch since the route authorisation expired. We need a safe approved replay with duplicate checks within two working days.",
+    "expectTop": [
+      "SUP-101"
+    ],
+    "expectVerdict": "strong precedent"
+  },
+  {
+    "label": "New starters: sign-in works, role does not",
+    "text": "Twelve new starters authenticate through Gatewill but get access denied in Avelune Desk. Their approved scheduling role seems mapped to archive instead. Please restore the correct role today.",
+    "expectTop": [
+      "SUP-103"
+    ],
+    "expectVerdict": "strong precedent"
+  },
+  {
+    "label": "Mobile sync with a different response",
+    "text": "Roamvelle 4.8 devices show stale task lists after release. The response is an unknown sync error, not a confirmed cache marker or revision conflict. There are unsent notes. What evidence should L1 collect before any refresh?",
+    "expectTop": [
+      "SUP-107",
+      "SUP-108"
+    ],
+    "expectVerdict": "partial precedent"
+  },
+  {
+    "label": "Same peak symptom, earlier workaround failed",
+    "text": "Flowmere is slow at shift change with 230 sessions even though the bulk export has already moved to midday. The repeated summary query overlaps the queue. We have three working days to arrange a controlled change and observe it.",
+    "expectTop": [
+      "SUP-110"
+    ],
+    "expectVerdict": "strong precedent"
+  },
+  {
+    "label": "Similar totals, unrelated business decision",
+    "text": "Ledgernest and Listara totals disagree, but every row reconciles and no catalogue import changed. We need someone to decide a new revenue recognition policy and approve revised accounting rules.",
+    "expectTop": [],
+    "expectVerdict": "no precedent"
+  },
+  {
+    "label": "Outside L1: build a public campaign site",
+    "text": "Please design and build a new public campaign website with original illustrations and event booking pages for a fictional arts cooperative. This is a new delivery project, not an incident in an existing application.",
+    "expectTop": [],
+    "expectVerdict": "no precedent"
+  }
+]

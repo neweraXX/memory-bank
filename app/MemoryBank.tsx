@@ -2,38 +2,57 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "./CaseDrawer.tsx";
-import { DemoLabel, DetailSection, Icon, WorkDays, niceDate } from "./ui.tsx";
-import type { AnalyzeResult, Cited, Difference, PastCase } from "@/lib/types.ts";
+import { DetailSection, Icon, WorkDays, niceDate } from "./ui.tsx";
+import type { AnalyzeResult, Cited, PastCase } from "@/lib/types.ts";
+import {
+  CaseHistory,
+  DaysChart,
+  LoadingSteps,
+  ReuseDocuments,
+} from "./ReviewVisuals.tsx";
+import { LIBRARIES, libraryHref, type LibraryId } from "@/lib/libraries.ts";
+import {
+  decisionCopy,
+  exampleDescription,
+  matchReason,
+  sameWorkHistory,
+} from "./presentation.ts";
 
-const LABEL = {
-  "strong precedent": "Found a closely related case",
-  "partial precedent": "Found something partly similar",
-  "no precedent": "No similar case in this library",
+const TABS = [
+  "Timeline",
+  "Last time vs this time",
+  "Lessons",
+  "Other similar cases",
+] as const;
+type Tab = (typeof TABS)[number];
+const TOPIC_WORDS: Record<string, string> = {
+  Deadline: "Time available",
+  People: "Who knows the work",
+  "Track record": "Last result",
 };
-const EXAMPLE_DESCRIPTIONS = [
-  "Check what changed halfway through a build.",
-  "Find past work for four investor types.",
-  "Help blocked investors before the deadline.",
-  "Compare the form with every booklet page.",
-  "See what transfers to a different kind of form.",
-  "See a request outside this form library.",
-];
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
 export default function MemoryBank({
+  libraryId,
   cases,
   samples,
 }: {
+  libraryId: LibraryId;
   cases: PastCase[];
   samples: { label: string; text: string }[];
+  preview?: { caseId: string; current?: number };
 }) {
+  const library = LIBRARIES[libraryId];
   const byId = useMemo(() => new Map(cases.map((c) => [c.id, c])), [cases]);
   const [text, setText] = useState("");
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<Tab>("Timeline");
   const running = useRef(false);
-  const [open, setOpen] = useState<{ id: string; highlight?: string } | null>(null);
+  const [open, setOpen] = useState<{ id: string; highlight?: string } | null>(
+    null,
+  );
   const [votes, setVotes] = useState<Record<string, boolean>>({});
   const pendingVotes = useRef(new Set<string>());
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -41,11 +60,18 @@ export default function MemoryBank({
   const resultRef = useRef<HTMLDivElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
-
+  const requestInput = useRef<HTMLTextAreaElement>(null);
+  const requestFocus = useRef(false);
+  useEffect(() => {
+    if (!result && requestFocus.current) {
+      requestInput.current?.focus();
+      requestFocus.current = false;
+    }
+  }, [result]);
   useEffect(() => {
     if (result) {
       resultHeading.current?.focus({ preventScroll: true });
-      resultRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [result]);
   useEffect(() => {
@@ -60,14 +86,19 @@ export default function MemoryBank({
     setError("");
     setVotes({});
     setVoteMessages({});
+    setTab("Timeline");
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: input }),
+        body: JSON.stringify({ text: input, library: libraryId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not prepare the comparison. Try again or browse the cases.");
+      if (!res.ok)
+        throw new Error(
+          data.error ||
+            "Could not prepare the comparison. Try again or browse the cases.",
+        );
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -78,7 +109,12 @@ export default function MemoryBank({
   }
 
   async function vote(caseId: string, useful: boolean) {
-    if (!result || pendingVotes.current.has(caseId) || votes[caseId] !== undefined) return;
+    if (
+      !result ||
+      pendingVotes.current.has(caseId) ||
+      votes[caseId] !== undefined
+    )
+      return;
     pendingVotes.current.add(caseId);
     setPending((v) => ({ ...v, [caseId]: true }));
     setVoteMessages((v) => ({ ...v, [caseId]: "Sending…" }));
@@ -86,7 +122,12 @@ export default function MemoryBank({
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ caseId, workType: result.profile.type, useful }),
+        body: JSON.stringify({
+          caseId,
+          workType: result.profile.type,
+          useful,
+          library: libraryId,
+        }),
       });
       if (!res.ok) throw new Error("Feedback was not saved. Please try again.");
       const data = await res.json();
@@ -99,7 +140,10 @@ export default function MemoryBank({
             : "Feedback saved. It may affect later case suggestions.",
       }));
     } catch {
-      setVoteMessages((v) => ({ ...v, [caseId]: "Feedback was not saved. Please try again." }));
+      setVoteMessages((v) => ({
+        ...v,
+        [caseId]: "Feedback was not saved. Please try again.",
+      }));
     } finally {
       pendingVotes.current.delete(caseId);
       setPending((v) => ({ ...v, [caseId]: false }));
@@ -111,8 +155,8 @@ export default function MemoryBank({
     if (!c) return null;
     const entry = c.timeline.find((e) => e.id === id);
     const label = entry
-      ? `${entry.source.charAt(0).toUpperCase()}${entry.source.slice(1)} · ${niceDate(entry.date)}`
-      : `Case notes · ${c.id}`;
+      ? `${entry.source.charAt(0).toUpperCase()}${entry.source.slice(1)}, ${niceDate(entry.date)}`
+      : `Case notes ${c.id}`;
     return (
       <button
         key={id}
@@ -125,446 +169,685 @@ export default function MemoryBank({
       </button>
     );
   }
-  function citedList(items: Cited[], ordered = false) {
-    const Tag = ordered ? "ol" : "ul";
+  function citedList(items: (Cited & { attribution?: string[] })[]) {
     return (
-      <Tag className="cited">
+      <ul className="cited">
         {items.map((item, i) => (
           <li key={i}>
             <p>{item.text}</p>
             <div className="source-links">{item.cites.map(sourceButton)}</div>
+            {item.attribution?.map((person) => (
+              <p key={person} className="small muted">
+                {person}
+              </p>
+            ))}
           </li>
         ))}
-      </Tag>
+      </ul>
+    );
+  }
+  const b = result?.briefing;
+  const hasCase = b && b.verdict !== "no precedent";
+  const closest =
+    hasCase && result ? byId.get(result.matches[0]?.caseId) : undefined;
+  const busy = loading || Object.values(pending).some(Boolean);
+  const copy = result ? decisionCopy(result, closest) : null;
+  // Merge exact repeated advice, retaining citations and attribution.
+  const key = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[.!?]+$/, "");
+  const confirmations: (Cited & { attribution?: string[] })[] = [];
+  for (const item of [
+    ...(b?.openQuestions ?? []).map((text) => ({
+      text,
+      cites: [] as string[],
+    })),
+    ...(hasCase ? b.plan : []),
+  ]) {
+    const existing = confirmations.find(
+      (row) => key(row.text) === key(item.text),
+    );
+    if (existing)
+      existing.cites = [...new Set([...existing.cites, ...item.cites])];
+    else confirmations.push({ ...item, cites: [...item.cites] });
+  }
+  if (hasCase)
+    for (const lesson of b.lessons) {
+      const row = confirmations.find(
+        (item) => key(item.text) === key(lesson.text),
+      );
+      if (row) {
+        row.cites = [...new Set([...row.cites, ...lesson.cites])];
+        row.attribution = [
+          ...(row.attribution ?? []),
+          `From ${lesson.from}${lesson.personLeft ? ", who has left the team" : ""}.`,
+        ];
+      }
+    }
+  const diffs = hasCase
+    ? [...b.differences].sort(
+        (a, z) =>
+          ({ high: 0, medium: 1, low: 2 })[a.risk] -
+          { high: 0, medium: 1, low: 2 }[z.risk],
+      )
+    : [];
+  const history =
+    result && hasCase ? sameWorkHistory(cases, result.profile.type) : null;
+  const otherMatches =
+    result?.matches.slice(0, 3).filter((m) => m.caseId !== closest?.id) ?? [];
+  const people = closest
+    ? [closest.owner, ...closest.team].filter(
+        (p, i, all) => all.findIndex((x) => x.name === p.name) === i,
+      )
+    : [];
+
+  function editRequest(clear = false) {
+    if (busy) return;
+    setResult(null);
+    setError("");
+    if (clear) setText("");
+    requestFocus.current = true;
+  }
+  function feedbackControls(caseId: string) {
+    return (
+      <div className="vote">
+        <div className="row">
+          <span className="small">Useful for this request?</span>
+          {[true, false].map((value) => (
+            <button
+              key={String(value)}
+              className="chip"
+              aria-pressed={votes[caseId] === value}
+              disabled={pending[caseId] || votes[caseId] !== undefined}
+              onClick={() => void vote(caseId, value)}
+            >
+              {value ? "Yes" : "No"}
+            </button>
+          ))}
+        </div>
+        <p className="vote-message small muted" role="status">
+          {voteMessages[caseId]}
+        </p>
+      </div>
+    );
+  }
+  function metric(
+    label: string,
+    value: number,
+    badge: string,
+    note: ReactNode,
+    tone = "neutral",
+  ) {
+    return (
+      <article className="metric-card card">
+        <div className="row spread">
+          <p className="small muted">{label}</p>
+          <span className={`badge ${tone}`}>{badge}</span>
+        </div>
+        <p className="metric-value">{value}</p>
+        <p className="small">{note}</p>
+      </article>
     );
   }
 
-  const b = result?.briefing;
-  const hasCase = b && b.verdict !== "no precedent";
-  const closest = hasCase && result ? byId.get(result.matches[0]?.caseId) : undefined;
-  const reuse = hasCase ? b.reuse[0] : undefined;
-  const highRisk = hasCase ? b.differences.find((d) => d.risk === "high") : undefined;
-  const busy = loading || Object.values(pending).some(Boolean);
-
   return (
     <>
-      <header className="intro">
-        <p className="eyebrow">Kestrel Forms / Form build &amp; QA</p>
-        <h1>Before you start, see how a similar job went.</h1>
-        <p className="lede">
-          Paste a new request about an online investor form. Get the closest past job, what you can reuse, and what to check first.
-        </p>
-        <ol className="use-steps">
-          <li>
-            <span className="step-number" aria-hidden="true">
-              01
-            </span>
-            <div>
-              <b>Paste a request</b>
-              <span className="step-copy">Or start with an example.</span>
-            </div>
-          </li>
-          <li>
-            <span className="step-number" aria-hidden="true">
-              02
-            </span>
-            <div>
-              <b>See what happened last time</b>
-              <span className="step-copy">Time used, issues and saved work.</span>
-            </div>
-          </li>
-          <li>
-            <span className="step-number" aria-hidden="true">
-              03
-            </span>
-            <div>
-              <b>Check before you start</b>
-              <span className="step-copy">Read the notes. Confirm what fits.</span>
-            </div>
-          </li>
-        </ol>
-        <DemoLabel />
-      </header>
-
-      <div className="workspace">
-        <form
-          className="panel request-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(text);
-          }}
-          aria-label="Describe new work"
-        >
-          <label htmlFor="request" className="input-label">
-            What do you need to build or check?
-          </label>
-          <p className="input-hint" id="request-hint">
-            Include the booklet version, investor types and deadline if you know them.
-          </p>
-          <textarea
-            id="request"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            readOnly={loading}
-            maxLength={4000}
-            aria-describedby="request-hint"
-            placeholder="Example: Our lawyer sent a new booklet halfway through the build. Two company questions changed. Can we still finish on Friday?"
-          />
-          <div className="request-actions">
-            <span className="small">A short note is enough.</span>
-            <button type="submit" className="btn" disabled={busy || text.trim().length < 15}>
-              <Icon name="search" />
-              Find past work
-            </button>
-          </div>
-          {loading && (
-            <div className="progress" role="status" aria-live="polite">
-              <ol aria-label="Request progress">
-                <li>
-                  <span className="progress-dot" aria-hidden="true">
-                    ✓
-                  </span>
-                  Request received
-                </li>
-                <li aria-current="step">
-                  <span className="progress-dot" aria-hidden="true">
-                    2
-                  </span>
-                  Finding and comparing past work
-                </li>
-                <li>
-                  <span className="progress-dot" aria-hidden="true">
-                    3
-                  </span>
-                  Ready for your review
-                </li>
-              </ol>
-              <p>This can take about 20 seconds. Keep this page open.</p>
-            </div>
-          )}
-          {error && (
-            <div ref={errorRef} className="error" role="alert" tabIndex={-1}>
-              <p>{error}</p>
-              <div className="row">
-                <button className="chip" type="button" onClick={() => void run(text)}>
-                  Try again
-                </button>
-                <a href="/cases">Browse cases</a>
-              </div>
-            </div>
-          )}
-        </form>
-
-        <section aria-labelledby="examples-title">
-          <div className="examples-heading">
-            <h2 id="examples-title">Try a request</h2>
-            <span className="small muted">{samples.length} examples</span>
-          </div>
-          <div className="sample-grid">
-            {samples.map((s, i) => (
-              <button
-                key={s.label}
-                className={`sample-card ${i === 0 ? "featured" : ""}`}
-                aria-label={s.label}
-                disabled={busy}
-                onClick={() => {
-                  setText(s.text);
-                  void run(s.text);
-                }}
-              >
-                {i === 0 && (
-                  <>
-                    <span className="sample-tag">Start here</span>
-                    <Icon name="arrow" />
-                  </>
-                )}
-                <strong>{s.label}</strong>
-                <span>{EXAMPLE_DESCRIPTIONS[i] || "Compare this request with the case notes."}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {result && b && (
-        <div className="results" ref={resultRef}>
-          <header className="result-heading">
-            <div>
-              <p className="eyebrow" role="status">
-                {LABEL[b.verdict]}
-              </p>
-              <h2 ref={resultHeading} tabIndex={-1}>
-                At a glance
-              </h2>
-            </div>
-            <a href="#request" className="chip">
-              Edit request
-            </a>
+      {!result && (
+        <>
+          <header className="page-heading">
+            <p className="eyebrow">{library.name}</p>
+            <h1>
+              {libraryId === "forms"
+                ? "Check a form request"
+                : libraryId === "it"
+                  ? "Check a software request"
+                  : "Check a support request"}
+            </h1>
+            <p className="lede">
+              Find out what past work can tell you before you agree to the next
+              job.
+            </p>
           </header>
-          <div className="glance-grid">
-            <section className="glance-card">
-              <h3>
-                <Icon name="case" />
-                Closest past case
-              </h3>
-              {closest ? (
-                <>
-                  <button className="text-link" onClick={() => setOpen({ id: closest.id })}>
-                    {closest.title}
+          <div className="start-workspace">
+            <form
+              className="request-panel card"
+              aria-label="Describe new work"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run(text);
+              }}
+            >
+              <div className="section-heading">
+                <h2>What do you need to do?</h2>
+                <Icon name="note" />
+              </div>
+              <label htmlFor="request" className="input-label">
+                Describe the new request
+              </label>
+              <p className="input-hint" id="request-hint">
+                {library.requestHint}
+              </p>
+              <textarea
+                ref={requestInput}
+                id="request"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                readOnly={loading}
+                maxLength={4000}
+                aria-describedby="request-hint request-limit"
+                placeholder={
+                  libraryId === "forms"
+                    ? "Our lawyer sent a new booklet halfway through the build. Can we still finish on Friday?"
+                    : samples[0]?.text
+                }
+              />
+              <div className="request-actions">
+                <span className="small muted" id="request-limit">
+                  15–4,000 characters
+                </span>
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={busy || text.trim().length < 15}
+                >
+                  Compare with past work
+                  <Icon name="arrow" />
+                </button>
+              </div>
+              {loading && <LoadingSteps />}
+              {error && (
+                <div
+                  ref={errorRef}
+                  className="error"
+                  role="alert"
+                  tabIndex={-1}
+                >
+                  <p>{error}</p>
+                  <div className="row">
+                    <button
+                      className="chip"
+                      type="button"
+                      onClick={() => void run(text)}
+                    >
+                      Try again
+                    </button>
+                    <a href={libraryHref("/cases", libraryId)}>Browse cases</a>
+                  </div>
+                </div>
+              )}
+            </form>
+            <section className="examples" aria-labelledby="examples-title">
+              <div className="section-heading">
+                <h2 id="examples-title">Try an example</h2>
+                <span className="small muted">{samples.length} requests</span>
+              </div>
+              <div className="sample-list">
+                {samples.map((s, i) => (
+                  <button
+                    key={s.label}
+                    className={`sample-row ${i === 0 ? "featured card" : ""}`}
+                    disabled={busy}
+                    aria-label={s.label}
+                    onClick={() => {
+                      setText(s.text);
+                      void run(s.text);
+                    }}
+                  >
+                    {i === 0 && (
+                      <span className="start-label">
+                        <Icon name="compare" />
+                        Start here
+                      </span>
+                    )}
+                    <span className="sample-copy">
+                      <strong>{s.label}</strong>
+                      <span className="sample-description">
+                        {exampleDescription(libraryId, s.label, i)}
+                      </span>
+                    </span>
+                    <Icon name="arrow" />
                   </button>
-                  <p className="small muted">
-                    {closest.estimateDays} working days planned · {closest.actualDays} used
-                  </p>
-                  <OutcomeBadge c={closest} />
-                </>
-              ) : (
-                <p>No close case to rely on here. Clarify the request before planning.</p>
-              )}
+                ))}
+              </div>
             </section>
-            <section className="glance-card">
-              <h3>
-                <Icon name="reuse" />
-                Past work to review
-              </h3>
-              {reuse ? (
-                <>
-                  <p>{reuse.artifact}</p>
-                  <div className="source-links">{sourceButton(reuse.fromCase)}</div>
-                  <p className="small muted">{reuse.why}</p>
-                  <p className="small muted">Files are not attached to this demo.</p>
-                </>
-              ) : (
-                <p>No reusable item suggested for this request.</p>
-              )}
-            </section>
-            <section className="glance-card">
-              <h3>
-                <Icon name="check" />
-                Check first
-              </h3>
-              {highRisk ? (
-                <>
-                  <p>
+          </div>
+          <div className="start-footer">
+            <Icon name="info" />
+            <p>
+              Earlier work gives you questions to ask, not a promise. Read the
+              source notes before reusing a suggestion.
+            </p>
+          </div>
+        </>
+      )}
+      {result && b && copy && (
+        <div className="results" ref={resultRef}>
+          <div className="request-summary">
+            <details>
+              <summary>
+                <Icon name="note" />
+                <span>{result.profile.summary || result.profile.type}</span>
+                <span className="small muted">Original request</span>
+              </summary>
+              <p>{text}</p>
+            </details>
+            <div className="row">
+              <button
+                className="chip"
+                disabled={busy}
+                onClick={() => editRequest()}
+              >
+                Edit request
+              </button>
+              <button
+                className="chip"
+                disabled={busy}
+                onClick={() => editRequest(true)}
+              >
+                New request
+              </button>
+            </div>
+          </div>
+          <header className={`decision ${copy.tone}`}>
+            <div>
+              <span className={`badge ${copy.tone}`}>
+                <Icon name={copy.tone === "medium" ? "info" : "search"} />
+                {copy.label}
+              </span>
+              <h1 ref={resultHeading} tabIndex={-1}>
+                {copy.title}
+              </h1>
+              <p className="decision-note">{copy.note}</p>
+            </div>
+            {closest ? (
+              <button
+                className="btn"
+                onClick={() => setOpen({ id: closest.id })}
+              >
+                Open source notes
+                <Icon name="arrow" />
+              </button>
+            ) : (
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => editRequest()}
+              >
+                Clarify the request
+                <Icon name="arrow" />
+              </button>
+            )}
+          </header>
+          {closest && (
+            <>
+              <section className="metric-grid" aria-label="Facts to consider">
+                {result.profile.deadlineDays !== undefined
+                  ? metric(
+                      "Days available",
+                      result.profile.deadlineDays,
+                      "This request",
+                      "Working days stated in the request.",
+                    )
+                  : metric(
+                      "Past job was planned for",
+                      closest.estimateDays,
+                      "Past plan",
+                      "Working days; your deadline is not specified.",
+                    )}
+                {metric(
+                  "Closest past job took",
+                  closest.actualDays,
+                  "Recorded",
+                  `Working days used by ${closest.id}.`,
+                )}
+                {metric(
+                  "Checks before you start",
+                  confirmations.length,
+                  "To confirm",
+                  "Questions and next steps to review.",
+                  "medium",
+                )}
+              </section>
+              <DaysChart
+                current={result.profile.deadlineDays}
+                planned={closest.estimateDays}
+                actual={closest.actualDays}
+                caseId={closest.id}
+              />
+              {history && (
+                <p className="library-history small">
+                  <Icon name="info" />
+                  <span>
+                    Similar cases that missed the date:{" "}
                     <strong>
-                      {DIFF_WORDS[highRisk.dimension]?.title ?? highRisk.dimension}: {highRisk.now}
-                    </strong>
-                  </p>
-                  <p className="small muted">Last time: {highRisk.before}</p>
-                  {b.openQuestions[0] && <p className="small">Also ask: {b.openQuestions[0]}</p>}
-                </>
-              ) : (
-                <p>
-                  {b.openQuestions[0] ||
-                    (hasCase && b.differences[0]?.note) ||
-                    "Confirm the current booklet and test the affected investor paths."}
+                      {history.missed} of {history.total}
+                    </strong>{" "}
+                    · Same work type in this library, not a forecast. Counted
+                    from cases labelled “Late”.
+                  </span>
                 </p>
               )}
-            </section>
-          </div>
-          {hasCase && (
-          <p className="review-note">
-            <Icon name="info" />
-            <span>Open the source notes and check each suggestion against your current booklet.</span>
-          </p>
-          )}
-
-          <section className="result-sections" aria-labelledby="comparison-title">
-            <h2 id="comparison-title">{hasCase ? "Review the comparison" : "Clarify the request first"}</h2>
-            {hasCase && b.differences.length > 0 && (
-              <DetailSection title="What may affect this request" icon="compare" open count={b.differences.length}>
-                <DifferenceCards diffs={b.differences} closestId={closest?.id} source={sourceButton} />
-              </DetailSection>
-            )}
-            {b.openQuestions.length > 0 && (
-              <DetailSection
-                title="Questions before you start"
-                icon="check"
-                open={!hasCase}
-                count={b.openQuestions.length}
-              >
-                <ul className="cited">
-                  {b.openQuestions.map((q) => (
-                    <li key={q}>{q}</li>
-                  ))}
-                </ul>
-              </DetailSection>
-            )}
-            {hasCase && (
-              <>
-                {b.howItWent.length > 0 && (
-                  <DetailSection title="What happened last time" icon="note">
-                    {citedList(b.howItWent)}
-                  </DetailSection>
-                )}
-                {b.plan.length > 0 && (
-                  <DetailSection title="Suggested next steps" icon="plan">
-                    {citedList(b.plan, true)}
-                  </DetailSection>
-                )}
-                {b.reuse.length > 0 && (
-                  <DetailSection title="Saved work to review" icon="reuse">
-                    <p className="muted">Descriptions from case notes. Files are not attached to this demo.</p>
-                    <ul className="cited">
-                      {b.reuse.map((r) => (
-                        <li key={`${r.fromCase}-${r.artifact}`}>
-                          <h4>{r.artifact}</h4>
-                          <p>{r.why}</p>
-                          <div className="source-links">{sourceButton(r.fromCase)}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  </DetailSection>
-                )}
-                {b.lessons.length > 0 && (
-                  <DetailSection title="Lessons from the notes" icon="people">
-                    <ul className="cited">
-                      {b.lessons.map((l, i) => (
-                        <li key={i}>
-                          <p>{l.text}</p>
-                          <div className="source-links">{l.cites.map(sourceButton)}</div>
-                          {l.personLeft && <p className="small muted">From {l.from}, who has left Kestrel Forms.</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  </DetailSection>
-                )}
-                <DetailSection title="Similar past cases" icon="case" count={Math.min(3, result.matches.length)}>
-                  <div className="case-list">
-                    {result.matches.slice(0, 3).map((m) => {
-                      const c = byId.get(m.caseId);
-                      if (!c) return null;
-                      return (
-                        <article key={c.id} className="case-card matched-card">
-                          <div>
-                            <div className="case-card-header">
-                              <span className="small muted">{c.id}</span>
-                              <OutcomeBadge c={c} />
-                            </div>
-                            <h4 className="case-card-title">
-                              <button className="text-link" onClick={() => setOpen({ id: c.id })}>
-                                {c.title}
-                              </button>
-                            </h4>
-                            <p className="case-card-meta">
-                              Owner: <PersonName p={c.owner} />
-                            </p>
-                          </div>
-                          <WorkDays planned={c.estimateDays} actual={c.actualDays} />
-                          <div className="vote">
-                            <p>Useful for this request?</p>
-                            <div className="row">
-                              {[true, false].map((value) => (
-                                <button
-                                  key={String(value)}
-                                  className={`chip ${votes[c.id] === value ? "picked" : ""}`}
-                                  aria-pressed={votes[c.id] === value}
-                                  disabled={pending[c.id] || votes[c.id] !== undefined}
-                                  onClick={() => void vote(c.id, value)}
-                                >
-                                  {value ? "Yes" : "No"}
-                                </button>
-                              ))}
-                            </div>
-                            <p className="vote-message" role="status">
-                              {voteMessages[c.id]}
-                            </p>
-                          </div>
-                        </article>
-                      );
-                    })}
+              <div className="review-columns">
+                <section
+                  className="confirm-section card"
+                  aria-labelledby="confirm-title"
+                >
+                  <div className="section-heading">
+                    <h2 id="confirm-title">Confirm before you start</h2>
+                    <span className="badge neutral">
+                      {confirmations.length} checks
+                    </span>
                   </div>
-                  <p className="footnote">
-                    Feedback may adjust later suggestions. The live demo stores it in server memory, so it is lost on
-                    restart.
+                  {confirmations.length ? (
+                    citedList(confirmations)
+                  ) : (
+                    <p>
+                      No specific checks recorded. Confirm scope, requirements
+                      and reviewer.
+                    </p>
+                  )}
+                </section>
+                <aside className="similarity-section card">
+                  <h2>Why this case looks similar</h2>
+                  <p className="small muted">
+                    {closest.id} · {closest.title}
                   </p>
-                </DetailSection>
-                <DetailSection title="Summary to check" icon="note">
-                  <p>{b.headline}</p>
-                  <p className="small muted">This AI summary has no source links. Check it against the case notes.</p>
-                </DetailSection>
-              </>
-            )}
-            <DetailSection title="Technical details" icon="info" className="technical">
-              <p>
-                Source checks confirm that cited ids exist, not that the text is supported. {result.droppedCitations}{" "}
-                source references or items removed.
-              </p>
-              <p>
-                Model: {result.model}.{" "}
-                {result.cached
-                  ? "Served from cache."
-                  : `Processing time: ${(Object.values(result.timingsMs).reduce((a, n) => a + n, 0) / 1000).toFixed(1)} seconds.`}
-              </p>
-              {result.matches.map((m) => (
-                <div key={m.caseId} className="technical-match">
-                  <b>{m.caseId}</b> · score {pct(m.score)}
-                  <div className="signals">
-                    <span>meaning {pct(m.signals.semantic)}</span>
-                    <span>words {pct(m.signals.keyword)}</span>
-                    <span>facts {pct(m.signals.attributes)}</span>
-                    <span>feedback {pct(m.signals.feedback)}</span>
-                  </div>
-                  <p className="small muted">{m.matchedOn.join(" · ")}</p>
+                  {result.matches[0]?.matchedOn.length ? (
+                    <ul className="reason-list">
+                      {result.matches[0].matchedOn.map((r, i) => (
+                        <li key={i}>{matchReason(r)}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="small muted">
+                      No specific shared details were recorded. Review the
+                      source notes.
+                    </p>
+                  )}
+                  <OutcomeBadge c={closest} />
+                  <section className="people-block">
+                    <h3>People who worked on it</h3>
+                    <ul>
+                      {people.map((p) => (
+                        <li key={p.name}>
+                          <span className="avatar" aria-hidden="true">
+                            {p.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .join("")}
+                          </span>
+                          <div>
+                            <PersonName p={p} />
+                            <span className="small muted">
+                              {p.role}
+                              {p.name === closest.owner.name
+                                ? " · Case owner"
+                                : ""}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                  <ReuseDocuments items={b.reuse} sourceButton={sourceButton} />
+                </aside>
+              </div>
+              <section className="case-tabs" aria-label="Explore the past work">
+                <div
+                  className="tabs-list"
+                  role="tablist"
+                  aria-label="Past case details"
+                >
+                  {TABS.map((t, i) => (
+                    <button
+                      key={t}
+                      id={`tab-${i}`}
+                      role="tab"
+                      aria-selected={tab === t}
+                      aria-controls="case-tab-panel"
+                      tabIndex={tab === t ? 0 : -1}
+                      onClick={() => setTab(t)}
+                      onKeyDown={(e) => {
+                        let next = i;
+                        if (e.key === "ArrowRight")
+                          next = (i + 1) % TABS.length;
+                        else if (e.key === "ArrowLeft")
+                          next = (i + TABS.length - 1) % TABS.length;
+                        else if (e.key === "Home") next = 0;
+                        else if (e.key === "End") next = TABS.length - 1;
+                        else return;
+                        e.preventDefault();
+                        setTab(TABS[next]);
+                        document.getElementById(`tab-${next}`)?.focus();
+                      }}
+                    >
+                      {t}
+                      {t === "Other similar cases" && (
+                        <span className="tab-count">{otherMatches.length}</span>
+                      )}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </DetailSection>
-          </section>
+                <div className="mobile-tabs">
+                  <label htmlFor="case-details">Past case details</label>
+                  <select
+                    id="case-details"
+                    value={tab}
+                    onChange={(e) => setTab(e.target.value as Tab)}
+                  >
+                    {TABS.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div
+                  className="tab-panel card"
+                  id="case-tab-panel"
+                  role="tabpanel"
+                  aria-labelledby={`tab-${TABS.indexOf(tab)}`}
+                  tabIndex={0}
+                >
+                  {tab === "Timeline" && (
+                    <CaseHistory
+                      c={closest}
+                      result={result}
+                      onOpen={(highlight) =>
+                        setOpen({ id: closest.id, highlight })
+                      }
+                    />
+                  )}
+                  {tab === "Last time vs this time" && (
+                    <>
+                      <h2>Last time vs this time</h2>
+                      {diffs.length ? (
+                        <table className="comparison-table responsive-table">
+                          <caption>
+                            Checks to review before agreeing the work. Concern
+                            levels are not predictions.
+                          </caption>
+                          <thead>
+                            <tr>
+                              {[
+                                "Topic",
+                                "Last time",
+                                "This time",
+                                "What to do",
+                                "Source",
+                              ].map((l) => (
+                                <th scope="col" key={l}>
+                                  {l}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {diffs.map((d, i) => (
+                              <tr key={i}>
+                                <th scope="row" data-label="Topic">
+                                  {TOPIC_WORDS[d.dimension] ?? d.dimension}
+                                  <span className={`badge ${d.risk}`}>
+                                    {d.risk} concern
+                                  </span>
+                                </th>
+                                <td data-label="Last time">{d.before}</td>
+                                <td data-label="This time">{d.now}</td>
+                                <td data-label="What to do">{d.note}</td>
+                                <td data-label="Source">
+                                  {(d.cites?.length
+                                    ? d.cites
+                                    : d.source === "rule"
+                                      ? [closest.id]
+                                      : []
+                                  ).map(sourceButton)}
+                                  <span className="source-kind">
+                                    {d.source === "rule"
+                                      ? "Rule comparison"
+                                      : "AI draft"}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      ) : (
+                        <p>
+                          No specific differences recorded. Check the source
+                          notes.
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {tab === "Lessons" && (
+                    <>
+                      <h2>Lessons from the notes</h2>
+                      {b.lessons.length ? (
+                        citedList(
+                          b.lessons.map((l) => ({
+                            ...l,
+                            attribution: [
+                              `From ${l.from}${l.personLeft ? ", who has left the team" : ""}.`,
+                            ],
+                          })),
+                        )
+                      ) : (
+                        <p>No lessons recorded.</p>
+                      )}
+                      <h3>How it went</h3>
+                      {b.howItWent.length ? (
+                        citedList(b.howItWent)
+                      ) : (
+                        <p>No account recorded.</p>
+                      )}
+                    </>
+                  )}
+                  {tab === "Other similar cases" && (
+                    <>
+                      <h2>Other similar cases</h2>
+                      {otherMatches.length ? (
+                        <div className="case-list">
+                          {otherMatches.map((m) => {
+                            const c = byId.get(m.caseId);
+                            return c ? (
+                              <article className="matched-row" key={c.id}>
+                                <p className="small muted">
+                                  {c.id} · {c.type}
+                                </p>
+                                <h3>
+                                  <button
+                                    className="text-link"
+                                    onClick={() => setOpen({ id: c.id })}
+                                  >
+                                    {c.title}
+                                  </button>
+                                </h3>
+                                <p className="small">
+                                  Owner: <PersonName p={c.owner} />
+                                </p>
+                                <WorkDays
+                                  planned={c.estimateDays}
+                                  actual={c.actualDays}
+                                />
+                                <OutcomeBadge c={c} />
+                                {feedbackControls(c.id)}
+                              </article>
+                            ) : null;
+                          })}
+                        </div>
+                      ) : (
+                        <p>No other similar case shown for this request.</p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </section>
+              <section
+                className="feedback-section card"
+                aria-label="Feedback on closest case"
+              >
+                {feedbackControls(closest.id)}
+                <p className="small muted">
+                  Feedback may adjust later suggestions. The demo stores it in
+                  server memory, so it is lost on restart.
+                </p>
+              </section>
+            </>
+          )}
+          {!hasCase && (
+            <section className="clarify-section card">
+              <h2>Questions to clarify</h2>
+              {confirmations.length ? (
+                citedList(confirmations)
+              ) : (
+                <p>What needs to be delivered, and who will review it?</p>
+              )}
+              <p className="small muted">
+                “No similar case” means none found in this library.
+              </p>
+            </section>
+          )}
+          <DetailSection
+            title="Technical details"
+            icon="info"
+            className="technical"
+          >
+            <p>
+              Source checks confirm cited ids exist, not that the text is
+              supported. Read the notes before relying on a suggestion.{" "}
+              {result.droppedCitations} source references or items removed.
+            </p>
+            <p>
+              Model: {result.model}.{" "}
+              {result.cached
+                ? "Served from cache."
+                : `Processing time: ${(Object.values(result.timingsMs).reduce((a, n) => a + n, 0) / 1000).toFixed(1)} seconds.`}
+            </p>
+            <p>Summary to check: {b.headline}</p>
+            <p className="small muted">
+              The draft summary has no source links.
+            </p>
+            {result.matches.map((m) => (
+              <div key={m.caseId} className="technical-match">
+                <b>{m.caseId}</b>, score {pct(m.score)}
+                <p className="small muted">
+                  Meaning {pct(m.signals.semantic)} · Words{" "}
+                  {pct(m.signals.keyword)} · Facts {pct(m.signals.attributes)} ·
+                  Feedback {pct(m.signals.feedback)}
+                </p>
+                <p className="small muted">{m.matchedOn.join("; ")}</p>
+              </div>
+            ))}
+          </DetailSection>
         </div>
       )}
       {open && byId.get(open.id) && (
-        <CaseDrawer c={byId.get(open.id)!} highlight={open.highlight} onClose={() => setOpen(null)} />
+        <CaseDrawer
+          c={byId.get(open.id)!}
+          highlight={open.highlight}
+          onClose={() => setOpen(null)}
+        />
       )}
     </>
-  );
-}
-
-// Plain-language headings for the rule-based rows. AI rows keep their own title.
-const DIFF_WORDS: Record<string, { title: string; before: string; now: string | null }> = {
-  Deadline: { title: "Time available", before: "Last time", now: "This time" },
-  People: { title: "Someone who knew this has left", before: "Who", now: "Today" },
-  "Track record": { title: "How it went last time", before: "Result", now: null },
-};
-
-function DifferenceCards({
-  diffs,
-  closestId,
-  source,
-}: {
-  diffs: Difference[];
-  closestId?: string;
-  source: (id: string) => ReactNode;
-}) {
-  const order = { high: 0, medium: 1, low: 2 };
-  const sorted = [...diffs].sort((a, b) => order[a.risk] - order[b.risk]);
-  return (
-    <ul className="difference-list">
-      {sorted.map((d, i) => (
-        <li className="difference-card" key={i}>
-          <header>
-            <h4>{DIFF_WORDS[d.dimension]?.title ?? d.dimension}</h4>
-            <span className={`badge ${d.risk}`}>{d.risk.charAt(0).toUpperCase() + d.risk.slice(1)} concern</span>
-          </header>
-          <dl className="difference-values">
-            <div>
-              <dt>{DIFF_WORDS[d.dimension]?.before ?? "In the past case"}</dt>
-              <dd>{d.before}</dd>
-            </div>
-            {DIFF_WORDS[d.dimension]?.now !== null && (
-              <div>
-                <dt>{DIFF_WORDS[d.dimension]?.now ?? "In this request"}</dt>
-                <dd>{d.now}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="difference-check">
-            <b>What to check</b>
-            {d.note}
-          </p>
-          <div className="source-links">
-            {(d.cites?.length ? d.cites : closestId && d.source === "rule" ? [closestId] : []).map(source)}
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }

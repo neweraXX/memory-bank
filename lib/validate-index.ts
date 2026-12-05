@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import index from "../data/index.json" with { type: "json" };
-import { CASES, caseText } from "./cases.ts";
+import { LIBRARY_DATA } from "./library-data.ts";
+import type { LibraryId } from "./libraries.ts";
+import { getCases, caseText } from "./cases.ts";
 import { env } from "./env.ts";
 
 export function validateIndexIds(caseIds: string[], entries: { id: string }[]): string[] {
@@ -13,12 +14,16 @@ export function validateIndexIds(caseIds: string[], entries: { id: string }[]): 
   return errors;
 }
 
-export function assertIndexReady() {
+export function assertIndexReady(libraryId: LibraryId = "forms") {
+  const CASES = getCases(libraryId);
+  const index = LIBRARY_DATA[libraryId].index;
   const entries = index.entries as { id: string; textHash?: string; vector?: number[] }[];
   const errors = validateIndexIds(
     CASES.map((c) => c.id),
     entries,
   );
+  if (index.model !== env().embedModel || index.dimensions !== env().embedDimensions)
+    errors.push("Index embedding model or dimensions do not match configuration");
   for (const entry of entries) {
     const c = CASES.find((c) => c.id === entry.id);
     if (c && entry.textHash !== createHash("sha256").update(caseText(c)).digest("hex").slice(0, 16)) {
@@ -27,5 +32,5 @@ export function assertIndexReady() {
     if (entry.vector?.length !== env().embedDimensions || !entry.vector?.every(Number.isFinite))
       errors.push(`Invalid vector: ${entry.id}`);
   }
-  if (errors.length) throw new Error(`Case index is not ready. Rebuild it before analysis. ${errors.join("; ")}`);
+  if (errors.length) throw new Error(`Case index is not ready. Rebuild ${libraryId} before analysis. ${errors.join("; ")}`);
 }

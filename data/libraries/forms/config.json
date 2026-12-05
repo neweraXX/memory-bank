@@ -1,0 +1,18 @@
+{
+  "id": "forms",
+  "name": "Form digitisation",
+  "description": "Compare past fund form builds, document changes, QA and investor support.",
+  "workTypes": [
+    "New form build",
+    "Document change",
+    "Form QA",
+    "Investor support"
+  ],
+  "volumeUnits": [
+    "pages",
+    "questions",
+    "investors"
+  ],
+  "context": "Kestrel Forms, a fictional team turning fund subscription booklets into online investor forms and checking them.",
+  "requestHint": "Include the booklet version, investor types and deadline if you know them."
+}

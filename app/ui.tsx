@@ -11,10 +11,18 @@ export type IconName =
   | "people"
   | "info"
   | "arrow"
-  | "close";
+  | "close"
+  | "menu";
 
-export function Icon({ name, className = "" }: { name: IconName; className?: string }) {
+export function Icon({
+  name,
+  className = "",
+}: {
+  name: IconName;
+  className?: string;
+}) {
   const paths: Record<IconName, ReactNode> = {
+    menu: <path d="M4 5h16v14H4zM10 5v14" />,
     search: (
       <>
         <circle cx="10.5" cy="10.5" r="6.5" />
@@ -88,7 +96,9 @@ export function DemoLabel() {
   return (
     <p className="demo-label">
       <Icon name="info" />
-      <span>Made-up demo data. It does not describe any real company&apos;s process.</span>
+      <span>
+        Made-up demo data. It does not describe any real company&apos;s process.
+      </span>
     </p>
   );
 }
@@ -115,7 +125,6 @@ export function DetailSection({
     <details className={`detail-section ${className}`} open={open}>
       <summary>
         <Heading>
-          <Icon name={icon} />
           <span>{title}</span>
           {count !== undefined && (
             <span className="section-count" aria-hidden="true">
@@ -129,37 +138,36 @@ export function DetailSection({
   );
 }
 
-export function WorkDays({ planned, actual }: { planned: number; actual: number }) {
-  const max = Math.max(planned, actual, 1);
+export function WorkDays({
+  planned,
+  actual,
+}: {
+  planned: number;
+  actual: number;
+}) {
   return (
-    <div className="work-days" aria-label={`Working days: ${planned} planned, ${actual} used`}>
-      <div className="work-days-row">
-        <span>Planned</span>
-        <span className="day-track" aria-hidden="true">
-          <span style={{ width: `${(planned / max) * 100}%` }} />
-        </span>
-        <b>
-          {planned}
-          <span className="sr-only"> working days</span>
-        </b>
-      </div>
-      <div className="work-days-row actual">
-        <span>Used</span>
-        <span className="day-track" aria-hidden="true">
-          <span style={{ width: `${(actual / max) * 100}%` }} />
-        </span>
-        <b>
-          {actual}
-          <span className="sr-only"> working days</span>
-        </b>
-      </div>
-      <span className="day-unit">Working days</span>
+    <div
+      className="work-days"
+      aria-label={`Working days: ${planned} planned, ${actual} used`}
+    >
+      <span>
+        Planned <b>{planned}</b>
+      </span>
+      <span>
+        Actual <b>{actual}</b>
+      </span>
+      <span className="muted">working days</span>
     </div>
   );
 }
 
 // Fixed locale and time zone so the server and the browser render the same text.
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 export const niceDate = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : DATE.format(d);
