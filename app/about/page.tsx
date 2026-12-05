@@ -62,8 +62,8 @@ export default function About() {
             <div>
               <b>Compare with this booklet.</b>
               <p>
-                Check the version, investor type and language. Test affected paths through signing, including changes to
-                earlier answers.
+                Check the version, investor type and language. Test each affected investor type through signing, then
+                change earlier answers and test again.
               </p>
             </div>
           </li>

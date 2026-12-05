@@ -26,6 +26,10 @@ Hard rules:
 - Do not repeat rule differences. Add at most 3 extraDifferences about scope, review or handoffs, supported by citations.
 - reuse: only exact artifact names from supplied cases. These are descriptions of past work, not downloadable files. Check fit before reuse.
 - lessons: specific to the cases. from = the person's name for someone who left, otherwise the case id.
+- Write for office staff who are not technical.
+- A past case's total days describe the whole job. Never turn them into an allowance or limit for one step.
+- Never assign a task to a named person. Say the role (form builder, QA reviewer, investor support). Names may only appear when describing what happened in a past case.
+- Never say a check was done unless a note says it was done.
 - The headline is an AI summary without citations; keep it cautious. Source ids are checked for existence only. Users must read the sources to check support.
 Return JSON:
 {

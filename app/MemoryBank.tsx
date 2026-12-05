@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "./CaseDrawer.tsx";
-import { DemoLabel, DetailSection, Icon, WorkDays } from "./ui.tsx";
+import { DemoLabel, DetailSection, Icon, WorkDays, niceDate } from "./ui.tsx";
 import type { AnalyzeResult, Cited, Difference, PastCase } from "@/lib/types.ts";
 
 const LABEL = {
@@ -12,7 +12,7 @@ const LABEL = {
 };
 const EXAMPLE_DESCRIPTIONS = [
   "Check what changed halfway through a build.",
-  "Build separate paths for four investor types.",
+  "Find past work for four investor types.",
   "Help blocked investors before the deadline.",
   "Compare the form with every booklet page.",
   "See what transfers to a different kind of form.",
@@ -110,7 +110,9 @@ export default function MemoryBank({
     const c = byId.get(id.split("#")[0]);
     if (!c) return null;
     const entry = c.timeline.find((e) => e.id === id);
-    const label = entry ? `${entry.source} · ${entry.date}` : `Case notes · ${c.id}`;
+    const label = entry
+      ? `${entry.source.charAt(0).toUpperCase()}${entry.source.slice(1)} · ${niceDate(entry.date)}`
+      : `Case notes · ${c.id}`;
     return (
       <button
         key={id}
@@ -148,9 +150,9 @@ export default function MemoryBank({
     <>
       <header className="intro">
         <p className="eyebrow">Kestrel Forms / Form build &amp; QA</p>
-        <h1>Past work for your next investor form.</h1>
+        <h1>Before you start, see how a similar job went.</h1>
         <p className="lede">
-          Find earlier form builds and QA notes before turning a subscription booklet into an online investor form.
+          Paste a new request about an online investor form. Get the closest past job, what you can reuse, and what to check first.
         </p>
         <ol className="use-steps">
           <li>
@@ -206,7 +208,7 @@ export default function MemoryBank({
             readOnly={loading}
             maxLength={4000}
             aria-describedby="request-hint"
-            placeholder="Our lawyer sent a new booklet halfway through the build. Two company questions changed. Can we still finish on Friday?"
+            placeholder="Example: Our lawyer sent a new booklet halfway through the build. Two company questions changed. Can we still finish on Friday?"
           />
           <div className="request-actions">
             <span className="small">A short note is enough.</span>
@@ -322,13 +324,14 @@ export default function MemoryBank({
             <section className="glance-card">
               <h3>
                 <Icon name="reuse" />
-                Reuse
+                Past work to review
               </h3>
               {reuse ? (
                 <>
                   <p>{reuse.artifact}</p>
                   <div className="source-links">{sourceButton(reuse.fromCase)}</div>
                   <p className="small muted">{reuse.why}</p>
+                  <p className="small muted">Files are not attached to this demo.</p>
                 </>
               ) : (
                 <p>No reusable item suggested for this request.</p>
@@ -343,7 +346,7 @@ export default function MemoryBank({
                 <>
                   <p>
                     <strong>
-                      {highRisk.dimension}: {highRisk.now}
+                      {DIFF_WORDS[highRisk.dimension]?.title ?? highRisk.dimension}: {highRisk.now}
                     </strong>
                   </p>
                   <p className="small muted">Last time: {highRisk.before}</p>
@@ -358,16 +361,18 @@ export default function MemoryBank({
               )}
             </section>
           </div>
+          {hasCase && (
           <p className="review-note">
             <Icon name="info" />
             <span>Open the source notes and check each suggestion against your current booklet.</span>
           </p>
+          )}
 
           <section className="result-sections" aria-labelledby="comparison-title">
             <h2 id="comparison-title">{hasCase ? "Review the comparison" : "Clarify the request first"}</h2>
             {hasCase && b.differences.length > 0 && (
-              <DetailSection title="What's different" icon="compare" open count={b.differences.length}>
-                <DifferenceCards diffs={b.differences} />
+              <DetailSection title="What may affect this request" icon="compare" open count={b.differences.length}>
+                <DifferenceCards diffs={b.differences} closestId={closest?.id} source={sourceButton} />
               </DetailSection>
             )}
             {b.openQuestions.length > 0 && (
@@ -423,9 +428,9 @@ export default function MemoryBank({
                     </ul>
                   </DetailSection>
                 )}
-                <DetailSection title="Similar past cases" icon="case" count={result.matches.length}>
+                <DetailSection title="Similar past cases" icon="case" count={Math.min(3, result.matches.length)}>
                   <div className="case-list">
-                    {result.matches.map((m) => {
+                    {result.matches.slice(0, 3).map((m) => {
                       const c = byId.get(m.caseId);
                       if (!c) return null;
                       return (
@@ -473,7 +478,7 @@ export default function MemoryBank({
                     restart.
                   </p>
                 </DetailSection>
-                <DetailSection title="Draft summary" icon="note">
+                <DetailSection title="Summary to check" icon="note">
                   <p>{b.headline}</p>
                   <p className="small muted">This AI summary has no source links. Check it against the case notes.</p>
                 </DetailSection>
@@ -490,7 +495,6 @@ export default function MemoryBank({
                   ? "Served from cache."
                   : `Processing time: ${(Object.values(result.timingsMs).reduce((a, n) => a + n, 0) / 1000).toFixed(1)} seconds.`}
               </p>
-              <p>Extracted request: {JSON.stringify(result.profile)}</p>
               {result.matches.map((m) => (
                 <div key={m.caseId} className="technical-match">
                   <b>{m.caseId}</b> · score {pct(m.score)}
@@ -514,7 +518,22 @@ export default function MemoryBank({
   );
 }
 
-function DifferenceCards({ diffs }: { diffs: Difference[] }) {
+// Plain-language headings for the rule-based rows. AI rows keep their own title.
+const DIFF_WORDS: Record<string, { title: string; before: string; now: string | null }> = {
+  Deadline: { title: "Time available", before: "Last time", now: "This time" },
+  People: { title: "Someone who knew this has left", before: "Who", now: "Today" },
+  "Track record": { title: "How it went last time", before: "Result", now: null },
+};
+
+function DifferenceCards({
+  diffs,
+  closestId,
+  source,
+}: {
+  diffs: Difference[];
+  closestId?: string;
+  source: (id: string) => ReactNode;
+}) {
   const order = { high: 0, medium: 1, low: 2 };
   const sorted = [...diffs].sort((a, b) => order[a.risk] - order[b.risk]);
   return (
@@ -522,23 +541,28 @@ function DifferenceCards({ diffs }: { diffs: Difference[] }) {
       {sorted.map((d, i) => (
         <li className="difference-card" key={i}>
           <header>
-            <h4>{d.dimension}</h4>
+            <h4>{DIFF_WORDS[d.dimension]?.title ?? d.dimension}</h4>
             <span className={`badge ${d.risk}`}>{d.risk.charAt(0).toUpperCase() + d.risk.slice(1)} concern</span>
           </header>
           <dl className="difference-values">
             <div>
-              <dt>In the past case</dt>
+              <dt>{DIFF_WORDS[d.dimension]?.before ?? "In the past case"}</dt>
               <dd>{d.before}</dd>
             </div>
-            <div>
-              <dt>In this request</dt>
-              <dd>{d.now}</dd>
-            </div>
+            {DIFF_WORDS[d.dimension]?.now !== null && (
+              <div>
+                <dt>{DIFF_WORDS[d.dimension]?.now ?? "In this request"}</dt>
+                <dd>{d.now}</dd>
+              </div>
+            )}
           </dl>
           <p className="difference-check">
             <b>What to check</b>
             {d.note}
           </p>
+          <div className="source-links">
+            {(d.cites?.length ? d.cites : closestId && d.source === "rule" ? [closestId] : []).map(source)}
+          </div>
         </li>
       ))}
     </ul>

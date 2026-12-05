@@ -45,7 +45,7 @@ export const CACHE_VERSION = cacheVersion(
   {
     profile: PROFILE_PROMPT,
     briefings: (["strong precedent", "partial precedent", "no precedent"] as const).map(briefingPrompt),
-    verification: "source-id-existence-v2-no-precedent-empty",
+    verification: "source-id-existence-v3-ai-row-cites",
     // Only what changes the vectors. Chat model settings stay out on purpose: they differ between
     // the build machine and the host, and would silently disable every precomputed sample.
     models: [config.embedModel, config.embedDimensions],

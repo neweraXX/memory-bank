@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "../CaseDrawer.tsx";
-import { DemoLabel, Icon, WorkDays } from "../ui.tsx";
+import { DemoLabel, Icon, WorkDays, niceDate } from "../ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
 
 export default function CaseLibrary({ cases }: { cases: PastCase[] }) {
@@ -78,7 +78,7 @@ export default function CaseLibrary({ cases }: { cases: PastCase[] }) {
                   <p className="case-card-meta">
                     Owner: <PersonName p={c.owner} />
                   </p>
-                  <p className="case-card-meta">Opened {c.opened}</p>
+                  <p className="case-card-meta">Opened {niceDate(c.opened)}</p>
                 </div>
                 <WorkDays planned={c.estimateDays} actual={c.actualDays} />
               </div>

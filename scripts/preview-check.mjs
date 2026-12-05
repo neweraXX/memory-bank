@@ -182,7 +182,7 @@ try {
     assert.equal(
       await page
         .locator("details")
-        .filter({ has: page.getByRole("heading", { name: "What's different", exact: true }) })
+        .filter({ has: page.getByRole("heading", { name: "What may affect this request", exact: true }) })
         .getAttribute("open"),
       "",
     );

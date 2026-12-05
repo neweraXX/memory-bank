@@ -58,10 +58,10 @@ export function compare(p: RequestProfile, c: PastCase): Difference[] {
     if (p.deadlineDays < c.actualDays) {
       out.push({
         dimension: "Deadline",
-        before: `${c.actualDays} working days actually needed (estimate was ${c.estimateDays})`,
-        now: `${p.deadlineDays} days available`,
+        before: `It needed ${c.actualDays} working days (planned: ${c.estimateDays})`,
+        now: `Only ${p.deadlineDays} working days`,
         risk: "high",
-        note: `Less time than ${c.id} really took. Cut scope, add people, or reset expectations now.`,
+        note: "Less time than the similar job really took. Reduce the work, add help, or agree a new date now.",
         source: "rule",
       });
     } else if (a.deadlineDays && p.deadlineDays < a.deadlineDays * 0.7) {
@@ -123,10 +123,10 @@ export function compare(p: RequestProfile, c: PastCase): Difference[] {
     const over = c.actualDays - c.estimateDays;
     out.push({
       dimension: "Track record",
-      before: `${c.outcome}${over > 0 ? `, ${over} days over estimate` : ""}`,
+      before: `${c.outcome}${over > 0 ? `, ${over} ${over === 1 ? "day" : "days"} longer than planned` : ""}`,
       now: "New request; outcome not known",
       risk: c.outcome === "Escalated" || c.outcome === "Cancelled" ? "high" : "medium",
-      note: `${c.id} did not go to plan. Read its lessons before estimating.`,
+      note: "The similar job did not go to plan. Read its lessons before you promise a date.",
       source: "rule",
     });
   }

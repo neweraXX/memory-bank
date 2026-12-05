@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Icon, WorkDays } from "./ui.tsx";
+import { Icon, WorkDays, niceDate } from "./ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
 
 export function OutcomeBadge({ c }: { c: PastCase }) {
   const cls = c.outcome === "On time" ? "low" : c.outcome === "Late" ? "medium" : "high";
-  return <span className={`badge ${cls}`}>{c.outcome}</span>;
+  // Say what the label measures: a job can take more days than planned and still meet its date.
+  const label = c.outcome === "On time" ? "Met the due date" : c.outcome === "Late" ? "Missed the due date" : c.outcome;
+  return <span className={`badge ${cls}`}>{label}</span>;
 }
 
 export function PersonName({ p }: { p: PastCase["owner"] }) {
@@ -94,7 +96,7 @@ export default function CaseDrawer({
         <div className="row" style={{ marginTop: 20 }}>
           <OutcomeBadge c={c} />
           <span className="small muted">
-            {c.opened} → {c.closed}
+            {niceDate(c.opened)} → {niceDate(c.closed)}
           </span>
         </div>
         <dl className="case-facts">
@@ -173,7 +175,7 @@ export default function CaseDrawer({
                 <div className="meta">
                   <Icon name="note" />
                   <span>
-                    {e.source} · {e.date}
+                    {e.source} · {niceDate(e.date)}
                   </span>
                   <span>{e.author}</span>
                 </div>

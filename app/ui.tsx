@@ -157,3 +157,10 @@ export function WorkDays({ planned, actual }: { planned: number; actual: number 
     </div>
   );
 }
+
+// Fixed locale and time zone so the server and the browser render the same text.
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const niceDate = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : DATE.format(d);
+};

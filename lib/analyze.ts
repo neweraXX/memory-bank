@@ -158,6 +158,8 @@ function asText(x: unknown): string {
   return "";
 }
 
+// Source ids already show as buttons under each line; repeating them inside the sentence is noise.
+const dropInlineIds = (text: string) => text.replace(/\s*\((?:KF-\d+(?:#\d+)?(?:,\s*)?)+\)/g, "");
 export function verify(raw: RawBriefing, verdict: Briefing["verdict"], cases: PastCase[], ruleDiffs: Difference[]) {
   const allowed = new Set(cases.flatMap((c) => [c.id, ...c.timeline.map((e) => e.id)]));
   let dropped = 0;
@@ -169,7 +171,7 @@ export function verify(raw: RawBriefing, verdict: Briefing["verdict"], cases: Pa
   };
   const keepCited = <T extends { text?: string; cites?: unknown }>(items: T[] = []) =>
     items
-      .map((item) => ({ ...item, text: asText(item.text), cites: cleanCites(item.cites) }))
+      .map((item) => ({ ...item, text: dropInlineIds(asText(item.text)), cites: cleanCites(item.cites) }))
       .filter((item) => {
         if (item.text && item.cites.length) return true;
         dropped++;
@@ -180,12 +182,13 @@ export function verify(raw: RawBriefing, verdict: Briefing["verdict"], cases: Pa
     cases.flatMap((c) => c.artifacts.map((a) => [`${c.id}|${a.name.toLowerCase()}`, { a, c }])),
   );
   const extra: Difference[] = (raw.extraDifferences ?? []).slice(0, 3).flatMap((d) => {
-    if (!cleanCites(d.cites).length) {
+    const cites = cleanCites(d.cites);
+    if (!cites.length) {
       dropped++;
       return [];
     }
     const risk: Risk = ["high", "medium", "low"].includes(d.risk) ? d.risk : "medium";
-    return [{ dimension: d.dimension, before: d.before, now: d.now, risk, note: d.note, source: "ai" as const }];
+    return [{ dimension: d.dimension, before: d.before, now: d.now, risk, note: d.note, source: "ai" as const, cites }];
   });
   const briefing: Briefing = {
     verdict,

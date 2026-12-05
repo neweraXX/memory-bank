@@ -378,8 +378,6 @@ code {
   align-items: start;
 }
 .request-panel {
-  position: sticky;
-  top: 112px;
 }
 .input-label {
   display: block;
@@ -1363,5 +1361,11 @@ input::placeholder {
     scroll-behavior: auto !important;
     transition-duration: 0s !important;
     animation: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .glance-grid > .glance-card:nth-child(3) {
+    order: -1;
   }
 }

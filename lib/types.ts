@@ -89,6 +89,7 @@ export interface Difference {
   risk: Risk;
   note: string;
   source: "rule" | "ai";
+  cites?: string[]; // AI rows only: where to check the claim
 }
 
 export interface Cited {
