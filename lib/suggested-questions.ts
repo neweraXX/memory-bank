@@ -47,7 +47,10 @@ export async function suggestQuestions(request: string, matches: Match[], verdic
   })));
   const key = suggestionKey(request, cases.map(({ match }) => ({ id: match.caseId, score: match.score })), verdict, QUESTION_PROMPT, libraryId);
   const cached = getSuggestions(key);
-  if (cached !== undefined) return filterSuggestedQuestions(cached, notes);
+  if (cached !== undefined) {
+    putSuggestions(key, cached as Parameters<typeof putSuggestions>[1]); // keeps it in the next precompute dump
+    return filterSuggestedQuestions(cached, notes);
+  }
   try {
     const { data } = await chatJson<{ questions?: unknown }>([
       { role: "system", content: QUESTION_PROMPT },
