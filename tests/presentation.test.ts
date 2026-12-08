@@ -5,11 +5,13 @@ import { readFileSync } from "node:fs";
 import * as colorGuard from "../scripts/check-colors.mjs";
 import {
   decisionCopy,
+  draftReply,
   exampleDescription,
   matchReason,
   sameWorkHistory,
 } from "../app/presentation.ts";
 import type { AnalyzeResult, PastCase } from "../lib/types.ts";
+import { commonConfirmations } from "../lib/confirmations.ts";
 
 const { checkColors, findHardcodedColors, publicTokens } = colorGuard;
 
@@ -77,7 +79,7 @@ test("short deadlines say evidence is insufficient without changing a partial ve
 test("missing deadline, sufficient time and no precedent never promise delivery", () => {
   assert.match(
     decisionCopy(result("strong precedent"), cases[0]).title,
-    /Confirm the deadline/,
+    /how many working days are available/,
   );
   assert.match(
     decisionCopy(result("strong precedent", 100), cases[0]).title,
@@ -86,6 +88,28 @@ test("missing deadline, sufficient time and no precedent never promise delivery"
   assert.equal(
     decisionCopy(result("no precedent", 1), cases[0]).title,
     "No similar case in this library",
+  );
+});
+
+test("client reply uses only shared confirmations and strong case checks, never generated profile prose", () => {
+  for (const c of cases) {
+    for (const verdict of ["strong precedent", "partial precedent", "no precedent"] as const) {
+      const data = result(verdict);
+      // A throwing getter catches even an indirect read of any AI profile field.
+      Object.defineProperty(data, "profile", { get() { throw new Error("Do not read AI profile in client reply"); } });
+      const reply = draftReply(data, c, "Please send a form by Friday.");
+      const bullets = reply.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2));
+      assert.deepEqual(bullets, [...commonConfirmations(undefined, false), ...(verdict === "strong precedent" ? c.askClient ?? [] : [])]);
+      assert.doesNotMatch(reply, /KF-\d+|KST-\d+|SUP-\d+|Mara Fen|Nia Vale|Ivo Reed|Eli Wren|QA|internal/i);
+      for (const check of c.teamChecks ?? []) assert.ok(!reply.includes(check));
+      data.suggestedQuestions = [{ question: "AI question must remain internal?", noteId: `${c.id}#1` }];
+      assert.doesNotMatch(draftReply(data, c, "We need it in 5 working days."), /AI question must remain internal/);
+      assert.match(reply, /Once we receive this information, we will review it and get back to you about a date\.$/);
+    }
+  }
+  assert.notEqual(
+    draftReply(result("no precedent"), undefined, "We need it in 5 working days.").includes("Whether the date can move if our checks find more work"),
+    draftReply(result("no precedent"), undefined, "We need it soon.").includes("Whether the date can move if our checks find more work"),
   );
 });
 

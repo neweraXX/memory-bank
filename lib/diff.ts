@@ -43,11 +43,11 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
     const label = p.systems.find((x) => x.toLowerCase() === s) ?? s;
     out.push({
       dimension: "Systems",
-      before: a.systems.join(", ") || "none",
+      before: a.systems.join(", ") || "Not recorded",
       now: label,
       risk: everDone ? "medium" : "high",
       note: everDone
-        ? `${c.id} did not involve ${label}, but other past cases did. Check those too.`
+        ? `${label} was not recorded in ${c.id}, but appears in other past cases. Check those too.`
         : `${label} is not covered in this library. Ask what needs to be checked before estimating.`,
       source: "rule",
     });
@@ -58,10 +58,10 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
     if (p.deadlineDays < c.actualDays) {
       out.push({
         dimension: "Deadline",
-        before: `It needed ${c.actualDays} working days (planned: ${c.estimateDays})`,
+        before: `It needed ${c.actualDays} working ${c.actualDays === 1 ? "day" : "days"} (planned: ${c.estimateDays})`,
         now: `Only ${p.deadlineDays} working days`,
         risk: "high",
-        note: "Less time than the similar job really took. Reduce the work, add help, or agree a new date now.",
+        note: "Less time than the past job took: a reason to check scope, review and retesting before promising a date. Past timing is not an estimate for this request.",
         source: "rule",
       });
     } else if (a.deadlineDays && p.deadlineDays < a.deadlineDays * 0.7) {
@@ -74,6 +74,15 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
         source: "rule",
       });
     }
+  } else {
+    out.push({
+      dimension: "Deadline",
+      before: `It needed ${c.actualDays} working ${c.actualDays === 1 ? "day" : "days"} (planned: ${c.estimateDays})`,
+      now: "Not stated",
+      risk: "medium",
+      note: "Ask how many working days are available before promising a date. The past job's timing is a reason to check, not an estimate for this request.",
+      source: "rule",
+    });
   }
 
   // Languages explicitly stated in the request

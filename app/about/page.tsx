@@ -75,9 +75,9 @@ export default async function About({
       <section>
         <h2>Open the evidence</h2>
         <p>
-          Read the source notes before reusing a suggestion. The checker
-          confirms only that a source id exists, not that the note supports the
-          text. The draft summary has no source links.
+          History and lessons are copied word for word from the closest case.
+          Source buttons open the original notes. Read them before deciding
+          whether the past work applies to this request.
         </p>
         <p>
           Check the affected paths and assumptions against the new request.
@@ -112,15 +112,17 @@ export default async function About({
           label close, partial or absent matches.
         </p>
         <p>
-          A model extracts the request and drafts a comparison from selected
-          cases. Source-id checks do not verify that the text is supported.
+          AI reads the request and may suggest questions based on notes from
+          similar cases. Each suggestion shows its original note so you can
+          check it before asking. Code copies past case history from saved notes.
           No-precedent results show clarification questions, with no reuse plan
           or past lessons.
         </p>
         <p>
           Volume is compared only when units match. Languages must be explicitly
-          stated. Caches include data and prompt hashes; ranking is calculated
-          again for each request.
+          stated. Request profiles, vectors and filtered suggested questions
+          can be cached. Ranking and the comparison are rebuilt for each request. Partial matches show
+          case checks as questions about whether they apply, without a plan.
         </p>
       </DetailSection>
       <a className="btn" href={libraryHref("/cases", libraryId)}>

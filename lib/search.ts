@@ -13,7 +13,8 @@ import type { Match, PastCase, RequestProfile } from "./types.ts";
 export const WEIGHTS = { semantic: 0.45, keyword: 0.2, attributes: 0.35 };
 export const FEEDBACK_MAX_BOOST = 0.12;
 // Existing thresholds, unchanged. Evaluate their fit after rebuilding the index.
-export const THRESHOLDS = { strong: 0.6, partial: 0.42 };
+import { THRESHOLDS } from "./thresholds.ts";
+export { THRESHOLDS } from "./thresholds.ts";
 
 // ---------- keyword (BM25) ----------
 

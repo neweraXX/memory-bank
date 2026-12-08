@@ -47,6 +47,8 @@
       }
     ],
     "resolution": "All four investor paths reached signing. Delivered on time, using all 12 days rather than the 9 estimated.",
+    "askClient": ["Which questions each investor type should see"],
+    "teamChecks": ["Every investor type can finish signing"],
     "lessons": [
       "Map each booklet question to an investor path before building.",
       "Test every path through signing, including questions it should skip."
@@ -112,6 +114,8 @@
       }
     ],
     "resolution": "Updated to v3 after comparing both booklets. Review moved from 10 to 15 April to allow retesting.",
+    "askClient": ["Which booklet version we should use", "A copy of the booklet with the changes marked"],
+    "teamChecks": ["Without a marked copy, allow time to compare every page", "Retest the affected investor types"],
     "lessons": [
       "Record the booklet version beside each change.",
       "Ask for a marked copy; otherwise allow time to compare every page and retest affected paths."
@@ -172,6 +176,8 @@
       }
     ],
     "resolution": "Held invitations, restored the question and instruction, and passed a second comparison. Release was one working day late.",
+    "askClient": ["Which booklet version the form should match", "Whether any booklet item should be left out of the form"],
+    "teamChecks": ["Compare every page, including instructions and answer choices"],
     "lessons": [
       "Compare instructions as well as questions and choices.",
       "Mark each booklet item as included, conditional or intentionally omitted, with a reason."
@@ -232,6 +238,8 @@
       }
     ],
     "resolution": "Fixed the trust signing condition and retested both trustee paths. Invitations were delayed and the delivery lead was involved.",
+    "askClient": ["Which trustee situations your investors have"],
+    "teamChecks": ["Each trustee situation can finish signing", "No hidden answer is blocking signing"],
     "lessons": [
       "A path is not tested until it reaches signing.",
       "Check signing conditions for answers hidden from that investor type."
@@ -292,6 +300,8 @@
       }
     ],
     "resolution": "Aligned the required check with visibility. All three investors continued the same day.",
+    "askClient": ["When the extra name should be required"],
+    "teamChecks": ["Test Yes, No, and changing Yes back to No"],
     "lessons": [
       "Test changing an answer back, not just the first selection.",
       "A hidden field must not block progress when the agreed path does not require it."
@@ -352,6 +362,8 @@
       }
     ],
     "resolution": "Rechecked copied conditions and corrected the company path. Unreviewed old logic caused a late delivery.",
+    "askClient": ["Which questions and answer choices apply to each investor type"],
+    "teamChecks": ["Check every copied rule against the new booklet"],
     "lessons": [
       "Treat copied conditions as unreviewed until matched to the new booklet.",
       "Similar wording does not confirm an old answer list or branch still applies."
@@ -412,6 +424,8 @@
       }
     ],
     "resolution": "Added fund-supplied Spanish text, obtained its review and tested both languages. Delivered on time using all 10 days.",
+    "askClient": ["Who will supply and approve the translated wording"],
+    "teamChecks": ["Check instructions, choices and phone layout in both languages"],
     "lessons": [
       "Confirm who supplies and approves translated wording.",
       "Check instructions, choices and phone layout in both languages."
@@ -472,6 +486,8 @@
       }
     ],
     "resolution": "Fixed shared-address logic and contacted all six investors. Two finished the next day under an extension agreed by the fund contact in this case.",
+    "askClient": ["The investor type and the last choice made before getting stuck"],
+    "teamChecks": ["Someone follows up until each investor has finished"],
     "lessons": [
       "Capture investor type and the last choice before the blocker.",
       "A fix passing QA does not mean every investor has returned and completed."

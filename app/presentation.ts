@@ -1,6 +1,21 @@
 import type { AnalyzeResult, PastCase } from "../lib/types.ts";
+import { commonConfirmations } from "../lib/confirmations.ts";
 
-// Presentation only: never changes the verdict, ranking or stored briefing.
+export function draftReply(result: AnalyzeResult, closestCase?: PastCase, requestText = ""): string {
+  const hasStatedDays = /\b\d+\s+(?:working\s+)?days?\b/i.test(requestText);
+  const checks = [
+    ...commonConfirmations(undefined, hasStatedDays),
+    ...(result.briefing.verdict === "strong precedent" ? closestCase?.askClient ?? [] : []),
+  ];
+  return [
+    "Thank you for your request.",
+    "Before we can confirm a date, could you please confirm:",
+    checks.map((text) => `- ${text}`).join("\n"),
+    "Once we receive this information, we will review it and get back to you about a date.",
+  ].join("\n\n");
+}
+
+// Presentation only: never changes the verdict, ranking or briefing.
 export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
   const { verdict } = result.briefing;
   const days = result.profile.deadlineDays;
@@ -26,13 +41,15 @@ export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
       : partial
         ? "Check which parts of the past work carry over"
         : days === undefined
-          ? "Confirm the deadline before agreeing the work"
+          ? "Check how many working days are available before agreeing a date"
           : high
             ? "Resolve the open checks before agreeing the work"
             : "Review the past case before agreeing the work",
     note: short
       ? `The closest past job took ${closest.actualDays} working days. Confirm scope, review and retesting time; past timing is not an estimate.${partial ? " This is only a partial match." : ""}`
-      : "Confirm scope, timing and who will review the work. Past timing is not an estimate.",
+      : days === undefined
+        ? `${closest ? `The closest past job took ${closest.actualDays} working days. This is a reason to check scope and timing, not an estimate for this request. ` : ""}Ask how many working days are available before promising a date.`
+        : "Confirm scope, timing and who will review the work. Past timing is not an estimate.",
   };
 }
 

@@ -1,9 +1,36 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AnalyzeResult, PastCase } from "@/lib/types.ts";
 import { Icon, niceDate } from "./ui.tsx";
 import { RequestLoader } from "./Interactions.tsx";
+
+export function ClientReply({ text }: { text: string }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState("");
+  async function copy() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setStatus("Copied");
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      setStatus("Select and copy the draft manually.");
+    }
+  }
+  return (
+    <section className="client-reply card" aria-labelledby="reply-title">
+      <div className="section-heading">
+        <h2 id="reply-title">Draft reply to the client</h2>
+        <button className="chip" onClick={() => void copy()}>Copy</button>
+      </div>
+      <p className="small muted">Draft only. Edit before sending.</p>
+      <textarea ref={field} aria-label="Draft reply to the client" value={text} readOnly rows={12} />
+      <p className="small muted" role="status">{status}</p>
+    </section>
+  );
+}
 
 export function DaysChart({
   current,
@@ -104,6 +131,7 @@ export function CaseHistory({
   onOpen: (highlight?: string) => void;
 }) {
   const notable = new Set([
+    ...result.briefing.howItWent.flatMap((r) => r.cites),
     ...result.briefing.plan.flatMap((r) => r.cites),
     ...result.briefing.differences.flatMap((r) => r.cites ?? []),
   ]);

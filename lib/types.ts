@@ -58,6 +58,8 @@ export interface PastCase {
   timeline: TimelineEntry[];
   resolution: string;
   lessons: string[];
+  askClient?: string[];
+  teamChecks?: string[];
   artifacts: Artifact[];
 }
 
@@ -90,13 +92,16 @@ export interface Difference {
   now: string; // what the new request has
   risk: Risk;
   note: string;
-  source: "rule" | "ai";
-  cites?: string[]; // AI rows only: where to check the claim
+  source: "rule";
+  cites?: string[];
 }
 
 export interface Cited {
   text: string;
   cites: string[]; // case ids or timeline entry ids
+  date?: string;
+  author?: string;
+  confirmationType?: "Ask the client" | "Team check";
 }
 
 export interface Briefing {
@@ -114,8 +119,13 @@ export interface AnalyzeResult {
   profile: RequestProfile;
   matches: Match[];
   briefing: Briefing;
-  droppedCitations: number; // citations the model invented and we removed
+  suggestedQuestions: SuggestedQuestion[];
   timingsMs: Record<string, number>;
   model: string;
-  cached: boolean; // served from the precomputed / in-process cache
+  cached: boolean; // profile + vector served from cache; briefing is always rebuilt
+}
+
+export interface SuggestedQuestion {
+  question: string;
+  noteId: string;
 }

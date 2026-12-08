@@ -101,6 +101,7 @@ label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
 input, select, textarea { border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); background: var(--surface); width: 100%; padding: 8px; min-height: 40px; }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 textarea { display: block; min-height: 200px; resize: vertical; margin-top: 16px; padding: 16px; }
+.client-reply { padding: 24px; margin-top: 24px; }
 .start-workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .request-panel { padding: 24px; }
@@ -164,6 +165,10 @@ textarea { display: block; min-height: 200px; resize: vertical; margin-top: 16px
 .review-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; margin-top: 24px; align-items: start; }
 .confirm-section, .similarity-section, .clarify-section { padding: 24px; }
 .cited { padding: 0; margin: 16px 0 0; list-style: none; }
+.check-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.check-group h3 { margin: 0 0 8px; }
+.check-group ul { margin: 0 0 8px; padding-left: 20px; }
+.check-group li + li { margin-top: 8px; }
 .cited li { padding: 16px 0; border-top: 1px solid var(--border); }
 .cited li:last-child { padding-bottom: 0; }
 .source-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -355,3 +360,4 @@ tr:last-child td, tr:last-child th { border-bottom: 0; }
 .chart-value { font-size: 16px; font-weight: 600; }
 /* History steps back so this request and its shortfall carry the eye. */
 .chart-bar.actual { background: color-mix(in oklab, var(--chart-actual) 55%, var(--surface)); }
+.confirm-section + .confirm-section { margin-top: 24px; }

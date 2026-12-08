@@ -50,12 +50,13 @@ export interface ChatMessage {
 // wait once for the delay the API asks for (capped) and go round again.
 export async function chatJson<T>(
   messages: ChatMessage[],
-  { timeoutMs = 60_000, maxWaitMs = 20_000 } = {},
+  { timeoutMs = 60_000, maxWaitMs = 20_000, singleAttempt = false }: { timeoutMs?: number; maxWaitMs?: number; singleAttempt?: boolean } = {},
 ): Promise<{ data: T; model: string }> {
   const { llmModel, llmFallbackModels } = env();
+  // singleAttempt: optional extras try each model once and never wait.
   const models = [llmModel, ...llmFallbackModels];
   let lastError: unknown;
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < (singleAttempt ? 1 : 2); round++) {
     let retryAfterMs = 0;
     for (const model of models) {
       try {
@@ -75,7 +76,7 @@ export async function chatJson<T>(
         if (!retryable) throw new LlmError(msg);
       }
     }
-    if (round === 0) await new Promise((r) => setTimeout(r, Math.min(maxWaitMs, retryAfterMs || 3000)));
+    if (round === 0 && !singleAttempt) await new Promise((r) => setTimeout(r, Math.min(maxWaitMs, retryAfterMs || 3000)));
   }
   throw new LlmError(`All models failed: ${String(lastError)}`);
 }

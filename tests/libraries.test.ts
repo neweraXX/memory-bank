@@ -7,9 +7,8 @@ import { LIBRARY_DATA } from "../lib/library-data.ts";
 import { rank, tokenize, WEIGHTS, THRESHOLDS } from "../lib/search.ts";
 import { compare } from "../lib/diff.ts";
 import { assertIndexReady } from "../lib/validate-index.ts";
-import { briefingKey, profileKey, getProfile, putProfile, getBriefing, putBriefing, dumpRuntime } from "../lib/cache.ts";
-import { profilePrompt, briefingPrompt } from "../lib/prompts.ts";
-import { retrieve, verify } from "../lib/analyze.ts";
+import { profileKey, getProfile, putProfile, dumpRuntime } from "../lib/cache.ts";
+import { profilePrompt } from "../lib/prompts.ts";
 import { addVote, getVotes } from "../lib/feedback.ts";
 import { POST as analyzePost } from "../app/api/analyze/route.ts";
 import { POST as feedbackPost, GET as feedbackGet } from "../app/api/feedback/route.ts";
@@ -74,21 +73,15 @@ test("ranking and BM25 document statistics are scoped to each library; weights s
   }
 });
 
-test("profile and briefing cache namespaces separate identical input and even identical version", () => {
+test("profile cache namespaces separate identical input and runtime dumps have separate suggestion storage", () => {
   const text = "namespace regression request";
   assert.equal(new Set(LIBRARY_IDS.map((id) => profileKey(text, "same-version", id))).size, 3);
-  assert.equal(new Set(LIBRARY_IDS.map((id) => briefingKey(text, ["same-case"], "no precedent", "same-version", id))).size, 3);
   putProfile(text, { profile, vector: [], model: "test-only" }, "it");
   assert.equal(getProfile(text, "forms"), undefined);
   assert.equal(getProfile(text, "support"), undefined);
   assert.equal(getProfile(text, "it")?.model, "test-only");
-  const key = briefingKey(text, [], "no precedent", undefined, "support");
-  const value = verify({ headline: "", howItWent: [], extraDifferences: [], plan: [], reuse: [], lessons: [], openQuestions: [] }, "no precedent", [], []);
-  putBriefing(key, { ...value, model: "test-only" });
-  assert.equal(getBriefing(key, "forms"), undefined);
-  assert.ok(getBriefing(key, "support"));
   assert.deepEqual(Object.keys(dumpRuntime("forms").profiles), []);
-  assert.deepEqual(Object.keys(dumpRuntime("support").briefings), [key]);
+  assert.deepEqual(Object.keys(dumpRuntime("support")).sort(), ["profiles", "suggestions"]);
 });
 
 test("diff and prompts use only the selected domain and avoid claims of never having done work", () => {
@@ -100,8 +93,7 @@ test("diff and prompts use only the selected domain and avoid claims of never ha
   assert.doesNotMatch(row.note, /never|no playbook/i);
   for (const id of LIBRARY_IDS) {
     assert.match(profilePrompt(id), new RegExp(LIBRARIES[id].workTypes[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    assert.match(briefingPrompt("no precedent", id), /Never say the team has never done this work/);
-    if (id !== "forms") assert.doesNotMatch(briefingPrompt("strong precedent", id), /Kestrel Forms|new booklet|form builder/);
+    if (id !== "forms") assert.doesNotMatch(profilePrompt(id), /Kestrel Forms|new booklet|form builder/);
   }
 });
 

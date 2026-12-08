@@ -6,13 +6,16 @@ import { DetailSection, Icon, WorkDays, niceDate } from "./ui.tsx";
 import type { AnalyzeResult, Cited, PastCase } from "@/lib/types.ts";
 import {
   CaseHistory,
+  ClientReply,
   DaysChart,
   LoadingSteps,
   ReuseDocuments,
 } from "./ReviewVisuals.tsx";
 import { LIBRARIES, libraryHref, type LibraryId } from "@/lib/libraries.ts";
+import { THRESHOLDS } from "@/lib/thresholds.ts";
 import {
   decisionCopy,
+  draftReply,
   exampleDescription,
   matchReason,
   sameWorkHistory,
@@ -169,11 +172,39 @@ export default function MemoryBank({
       </button>
     );
   }
+  // Same items as the count, split by who has to act.
+  function checkGroups() {
+    const rows = confirmations.map((item) => {
+      const team = item.confirmationType === "Team check" || item.text.startsWith("Team check: ");
+      const text = item.text
+        .replace(/^(Ask the client|Team check): /, "")
+        .replace(/ — check whether this applies$/, " (if it applies)");
+      return { team, text, cites: item.cites };
+    });
+    return [false, true].map((team) => {
+      const group = rows.filter((r) => r.team === team);
+      const cites = [...new Set(group.flatMap((r) => r.cites))];
+      return group.length ? (
+        <div className="check-group" key={String(team)}>
+          <h3>{team ? "Team checks" : "Ask the client"}</h3>
+          <ul>
+            {group.map((r) => <li key={r.text}>{r.text}</li>)}
+          </ul>
+          {cites.length > 0 && <div className="source-links">{cites.map(sourceButton)}</div>}
+        </div>
+      ) : null;
+    });
+  }
+
   function citedList(items: (Cited & { attribution?: string[] })[]) {
     return (
       <ul className="cited">
         {items.map((item, i) => (
           <li key={i}>
+            {item.date && item.author && (
+              <p className="small muted">{niceDate(item.date)} · {item.author}</p>
+            )}
+            {item.confirmationType && <p className="small muted">{item.confirmationType}</p>}
             <p>{item.text}</p>
             <div className="source-links">{item.cites.map(sourceButton)}</div>
             {item.attribution?.map((person) => (
@@ -233,10 +264,12 @@ export default function MemoryBank({
           { high: 0, medium: 1, low: 2 }[z.risk],
       )
     : [];
-  const history =
-    result && hasCase ? sameWorkHistory(cases, result.profile.type) : null;
+  const qualifyingIds = new Set(result?.matches.filter((m) => m.score >= THRESHOLDS.partial).map((m) => m.caseId));
+  const history = result && hasCase
+    ? sameWorkHistory(cases, result.profile.type)
+    : null;
   const otherMatches =
-    result?.matches.slice(0, 3).filter((m) => m.caseId !== closest?.id) ?? [];
+    result?.matches.slice(0, 3).filter((m) => m.caseId !== closest?.id && m.score >= THRESHOLDS.partial) ?? [];
   const people = closest
     ? [closest.owner, ...closest.team].filter(
         (p, i, all) => all.findIndex((x) => x.name === p.name) === i,
@@ -428,7 +461,7 @@ export default function MemoryBank({
             <details>
               <summary>
                 <Icon name="note" />
-                <span>{result.profile.summary || result.profile.type}</span>
+                <span>{text}</span>
                 <span className="small muted">Original request</span>
               </summary>
               <p>{text}</p>
@@ -530,25 +563,42 @@ export default function MemoryBank({
                 </p>
               )}
               <div className="review-columns">
-                <section
-                  className="confirm-section card"
-                  aria-labelledby="confirm-title"
-                >
-                  <div className="section-heading">
-                    <h2 id="confirm-title">Confirm before you start</h2>
-                    <span className="badge neutral">
-                      {confirmations.length} checks
-                    </span>
-                  </div>
-                  {confirmations.length ? (
-                    citedList(confirmations)
-                  ) : (
-                    <p>
-                      No specific checks recorded. Confirm scope, requirements
-                      and reviewer.
-                    </p>
-                  )}
-                </section>
+                <div>
+                  <section
+                    className="confirm-section card"
+                    aria-labelledby="confirm-title"
+                  >
+                    <div className="section-heading">
+                      <h2 id="confirm-title">Confirm before you start</h2>
+                      <span className="badge neutral">
+                        {confirmations.length} checks
+                      </span>
+                    </div>
+                    {checkGroups()}
+                  </section>
+                  <section className="confirm-section card" aria-labelledby="ai-questions-title">
+                    <h2 id="ai-questions-title">AI suggested questions (check before asking)</h2>
+                    {result.suggestedQuestions.length ? (
+                      <ul className="cited">
+                        {result.suggestedQuestions.map((suggestion) => {
+                          const sourceCase = byId.get(suggestion.noteId.split("#")[0]);
+                          const note = sourceCase?.timeline.find((entry) => entry.id === suggestion.noteId);
+                          return note ? (
+                            <li key={`${suggestion.noteId}-${suggestion.question}`}>
+                              <p>{suggestion.question}</p>
+                              <blockquote>
+                                <p className="small muted">{niceDate(note.date)} · {note.author}</p>
+                                <p>{note.text}</p>
+                              </blockquote>
+                              <div className="source-links">{sourceButton(note.id)}</div>
+                            </li>
+                          ) : null;
+                        })}
+                      </ul>
+                    ) : <p className="small muted">No AI question suggestions are available.</p>}
+                  </section>
+                  <ClientReply key={text} text={draftReply(result, closest, text)} />
+                </div>
                 <aside className="similarity-section card">
                   <h2>Why this case looks similar</h2>
                   <p className="small muted">
@@ -695,16 +745,9 @@ export default function MemoryBank({
                                 <td data-label="This time">{d.now}</td>
                                 <td data-label="What to do">{d.note}</td>
                                 <td data-label="Source">
-                                  {(d.cites?.length
-                                    ? d.cites
-                                    : d.source === "rule"
-                                      ? [closest.id]
-                                      : []
-                                  ).map(sourceButton)}
+                                  {(d.cites?.length ? d.cites : [closest.id]).map(sourceButton)}
                                   <span className="source-kind">
-                                    {d.source === "rule"
-                                      ? "Rule comparison"
-                                      : "AI draft"}
+                                    Rule comparison
                                   </span>
                                 </td>
                               </tr>
@@ -795,17 +838,16 @@ export default function MemoryBank({
             </>
           )}
           {!hasCase && (
-            <section className="clarify-section card">
-              <h2>Questions to clarify</h2>
-              {confirmations.length ? (
-                citedList(confirmations)
-              ) : (
-                <p>What needs to be delivered, and who will review it?</p>
-              )}
-              <p className="small muted">
-                “No similar case” means none found in this library.
-              </p>
-            </section>
+            <>
+              <section className="clarify-section card">
+                <h2>Questions to clarify</h2>
+                {citedList(confirmations)}
+                <p className="small muted">
+                  “No similar case” means none found in this library.
+                </p>
+              </section>
+              <ClientReply key={text} text={draftReply(result, undefined, text)} />
+            </>
           )}
           <DetailSection
             title="Technical details"
@@ -813,20 +855,19 @@ export default function MemoryBank({
             className="technical"
           >
             <p>
-              Source checks confirm cited ids exist, not that the text is
-              supported. Read the notes before relying on a suggestion.{" "}
-              {result.droppedCitations} source references or items removed.
+              History and lessons are copied from the closest case notes.
+              Differences use fixed rules. Read the notes to check whether they apply.
             </p>
             <p>
               Model: {result.model}.{" "}
               {result.cached
-                ? "Served from cache."
+                ? "Request profile and search vector served from cache. Comparison rebuilt."
                 : `Processing time: ${(Object.values(result.timingsMs).reduce((a, n) => a + n, 0) / 1000).toFixed(1)} seconds.`}
             </p>
-            <p>Summary to check: {b.headline}</p>
-            <p className="small muted">
-              The draft summary has no source links.
-            </p>
+            <p>{closest ? "Facts from the past case notes: " : "Library search: "}{b.headline}</p>
+            {closest && (
+              <div className="source-links">{sourceButton(closest.id)}</div>
+            )}
             {result.matches.map((m) => (
               <div key={m.caseId} className="technical-match">
                 <b>{m.caseId}</b>, score {pct(m.score)}
