@@ -1,5 +1,6 @@
 "use client";
 
+import { caseLabel } from "@/lib/labels.ts";
 import { useMemo, useState } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "../CaseDrawer.tsx";
 import { Icon, niceDate } from "../ui.tsx";
@@ -144,7 +145,7 @@ export default function CaseLibrary({
                       {c.title}
                     </button>
                     <span className="case-reference">
-                      {c.id} · {c.client.name} · {niceDate(c.opened)}
+                      {caseLabel(c.id)} · {c.client.name} · {niceDate(c.opened)}
                     </span>
                   </th>
                   <td data-label="Work type">{c.type}</td>

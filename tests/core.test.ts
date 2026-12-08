@@ -1,3 +1,4 @@
+import { caseLabel } from "../lib/labels.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compare } from "../lib/diff.ts";
@@ -36,7 +37,7 @@ test("briefings copy first/last notes, lessons and artifact summaries exactly in
       assert.deepEqual(b.lessons.map((l) => l.text), c.lessons);
       assert.ok(b.lessons.every((l) => l.cites.length === 1 && l.cites[0] === c.id));
       assert.deepEqual(b.reuse, c.artifacts.map((a) => ({ artifact: a.name, fromCase: c.id, why: a.summary })));
-      assert.ok(b.headline.includes(c.title) && b.headline.includes(c.id) && b.headline.includes(String(c.estimateDays)) && b.headline.includes(String(c.actualDays)) && b.headline.includes(c.outcome));
+      assert.ok(b.headline.includes(c.title) && b.headline.includes(caseLabel(c.id)) && b.headline.includes(String(c.estimateDays)) && b.headline.includes(String(c.actualDays)) && b.headline.includes(c.outcome));
       assert.deepEqual(b.differences, compare(profile, c, libraryId));
       if (verdict === "partial precedent") {
         assert.match(b.headline, /^Partly similar/);

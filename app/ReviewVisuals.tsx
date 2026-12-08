@@ -1,5 +1,6 @@
 "use client";
 
+import { caseLabel } from "@/lib/labels.ts";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AnalyzeResult, PastCase } from "@/lib/types.ts";
 import { Icon, niceDate } from "./ui.tsx";
@@ -53,9 +54,9 @@ export function DaysChart({
           },
         ]
       : []),
-    { label: `${caseId} · actual time taken`, value: actual, kind: "actual" },
+    { label: `${caseLabel(caseId)} · actual time taken`, value: actual, kind: "actual" },
     {
-      label: `${caseId} · originally planned`,
+      label: `${caseLabel(caseId)} · originally planned`,
       value: planned,
       kind: "planned",
     },
@@ -141,7 +142,7 @@ export function CaseHistory({
         <div>
           <h2>{c.title}</h2>
           <p className="small muted">
-            {c.id} · {niceDate(c.opened)} – {niceDate(c.closed)}
+            {caseLabel(c.id)} · {niceDate(c.opened)} – {niceDate(c.closed)}
           </p>
         </div>
         <button className="chip" onClick={() => onOpen()}>

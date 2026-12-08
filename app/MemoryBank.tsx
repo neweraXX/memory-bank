@@ -1,5 +1,6 @@
 "use client";
 
+import { caseLabel } from "@/lib/labels.ts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CaseDrawer, { OutcomeBadge, PersonName } from "./CaseDrawer.tsx";
 import { DetailSection, Icon, WorkDays, niceDate } from "./ui.tsx";
@@ -159,7 +160,7 @@ export default function MemoryBank({
     const entry = c.timeline.find((e) => e.id === id);
     const label = entry
       ? `${entry.source.charAt(0).toUpperCase()}${entry.source.slice(1)}, ${niceDate(entry.date)}`
-      : `Case notes ${c.id}`;
+      : `${caseLabel(c.id)} notes`;
     return (
       <button
         key={id}
@@ -253,7 +254,7 @@ export default function MemoryBank({
         row.cites = [...new Set([...row.cites, ...lesson.cites])];
         row.attribution = [
           ...(row.attribution ?? []),
-          `From ${lesson.from}${lesson.personLeft ? ", who has left the team" : ""}.`,
+          `From ${caseLabel(lesson.from)}${lesson.personLeft ? ", who has left the team" : ""}.`,
         ];
       }
     }
@@ -533,7 +534,7 @@ export default function MemoryBank({
                   "Closest past job took",
                   closest.actualDays,
                   "Recorded",
-                  `Working days used by ${closest.id}.`,
+                  `Working days used by ${caseLabel(closest.id)}.`,
                 )}
                 {metric(
                   "Checks before you start",
@@ -602,7 +603,7 @@ export default function MemoryBank({
                 <aside className="similarity-section card">
                   <h2>Why this case looks similar</h2>
                   <p className="small muted">
-                    {closest.id} · {closest.title}
+                    {caseLabel(closest.id)} · {closest.title}
                   </p>
                   {result.matches[0]?.matchedOn.length ? (
                     <ul className="reason-list">
@@ -770,7 +771,7 @@ export default function MemoryBank({
                           b.lessons.map((l) => ({
                             ...l,
                             attribution: [
-                              `From ${l.from}${l.personLeft ? ", who has left the team" : ""}.`,
+                              `From ${caseLabel(l.from)}${l.personLeft ? ", who has left the team" : ""}.`,
                             ],
                           })),
                         )
@@ -795,7 +796,7 @@ export default function MemoryBank({
                             return c ? (
                               <article className="matched-row" key={c.id}>
                                 <p className="small muted">
-                                  {c.id} · {c.type}
+                                  {caseLabel(c.id)} · {c.type}
                                 </p>
                                 <h3>
                                   <button
@@ -870,7 +871,7 @@ export default function MemoryBank({
             )}
             {result.matches.map((m) => (
               <div key={m.caseId} className="technical-match">
-                <b>{m.caseId}</b>, score {pct(m.score)}
+                <b>{caseLabel(m.caseId)}</b>, score {pct(m.score)}
                 <p className="small muted">
                   Meaning {pct(m.signals.semantic)} · Words{" "}
                   {pct(m.signals.keyword)} · Facts {pct(m.signals.attributes)} ·

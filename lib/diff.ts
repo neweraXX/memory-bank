@@ -2,6 +2,7 @@
 // past case. Deterministic on purpose: these are the checks an experienced
 // teammate would run, and they must not depend on the model's mood.
 
+import { caseLabel } from "./labels.ts";
 import { getCases } from "./cases.ts";
 import type { LibraryId } from "./libraries.ts";
 import type { Difference, PastCase, RequestProfile } from "./types.ts";
@@ -30,7 +31,7 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
         before: `${fmt(a.volume)} ${a.volumeUnit ?? ""}`.trim(),
         now: `${fmt(p.volume)} ${p.volumeUnit ?? ""}`.trim(),
         risk: ratio >= 3 ? "high" : "medium",
-        note: `${ratio.toFixed(1)}x the volume of ${c.id}. Check how much extra build and review time this needs.`,
+        note: `${ratio.toFixed(1)}x the volume of ${caseLabel(c.id)}. Check how much extra build and review time this needs.`,
         source: "rule",
       });
     }
@@ -47,7 +48,7 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
       now: label,
       risk: everDone ? "medium" : "high",
       note: everDone
-        ? `${label} was not recorded in ${c.id}, but appears in other past cases. Check those too.`
+        ? `${label} was not recorded in ${caseLabel(c.id)}, but appears in other past cases. Check those too.`
         : `${label} is not covered in this library. Ask what needs to be checked before estimating.`,
       source: "rule",
     });
@@ -70,7 +71,7 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
         before: `${a.deadlineDays} days given`,
         now: `${p.deadlineDays} days given`,
         risk: "medium",
-        note: `Tighter timeline than ${c.id}, with less room for another review or retest.`,
+        note: `Tighter timeline than ${caseLabel(c.id)}, with less room for another review or retest.`,
         source: "rule",
       });
     }
@@ -95,8 +96,8 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
       now: p.languages?.join(", ") ?? newLangs.join(", "),
       risk: nonEn(a.languages).length ? "medium" : "high",
       note: libraryId === "forms"
-        ? `Additional language compared with ${c.id}. Confirm who supplies and reviews the wording, then check questions, instructions and paths.`
-        : `Additional language compared with ${c.id}. Confirm data encoding, sample records and who can review them; do not assume the previous checks cover this request.`,
+        ? `Additional language compared with ${caseLabel(c.id)}. Confirm who supplies and reviews the wording, then check questions, instructions and paths.`
+        : `Additional language compared with ${caseLabel(c.id)}. Confirm data encoding, sample records and who can review them; do not assume the previous checks cover this request.`,
       source: "rule",
     });
   }
@@ -126,7 +127,7 @@ export function compare(p: RequestProfile, c: PastCase, libraryId: LibraryId = "
       risk: "medium",
       note: stayed.length
         ? `${leftPeople[0].name} has left. Read the saved notes; ${stayed.map((x) => x.name).join(", ")} also worked on it and may add context.`
-        : `Nobody who worked on ${c.id} is still here. Read the timeline and lessons carefully.`,
+        : `Nobody who worked on ${caseLabel(c.id)} is still here. Read the timeline and lessons carefully.`,
       source: "rule",
     });
   }

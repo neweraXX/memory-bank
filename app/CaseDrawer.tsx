@@ -1,5 +1,6 @@
 "use client";
 
+import { caseLabel } from "@/lib/labels.ts";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Icon, WorkDays, niceDate } from "./ui.tsx";
 import type { PastCase } from "@/lib/types.ts";
@@ -99,7 +100,7 @@ export default function CaseDrawer({
       }}
     >
       <div className="row spread drawer-header">
-        <span className="small muted">Case notes / {c.id}</span>
+        <span className="small muted">{caseLabel(c.id)} · notes</span>
         <button className="chip" onClick={onClose}>
           <span>Close</span>
           <Icon name="close" />
