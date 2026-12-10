@@ -528,10 +528,10 @@ export default function MemoryBank({
                       "Past job was planned for",
                       closest.estimateDays,
                       "Past plan",
-                      "Working days; your deadline is not specified.",
+                      "We have not confirmed your deadline. Please confirm the exact date.",
                     )}
                 {metric(
-                  "Closest past job took",
+                  "Past case: duration, not an estimate for this request",
                   closest.actualDays,
                   "Recorded",
                   `Working days used by ${caseLabel(closest.id)}.`,
@@ -810,6 +810,7 @@ export default function MemoryBank({
                                   Owner: <PersonName p={c.owner} />
                                 </p>
                                 <WorkDays
+                                  deadline={c.attributes.deadlineDays}
                                   planned={c.estimateDays}
                                   actual={c.actualDays}
                                 />

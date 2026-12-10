@@ -70,7 +70,7 @@ test("short deadlines say evidence is insufficient without changing a partial ve
     assert.match(copy.note, /8 working days.*past timing is not an estimate/);
     assert.equal(
       copy.label,
-      verdict === "partial precedent" ? "Partly similar" : "Needs checking",
+      verdict === "partial precedent" ? "Some overlap found" : "Needs checking",
     );
     assert.equal(JSON.stringify(data), before);
   }
@@ -87,7 +87,7 @@ test("missing deadline, sufficient time and no precedent never promise delivery"
   );
   assert.equal(
     decisionCopy(result("no precedent", 1), cases[0]).title,
-    "No similar case in this library",
+    "We could not find a matching case in this library.",
   );
 });
 

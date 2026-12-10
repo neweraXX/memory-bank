@@ -71,7 +71,7 @@ export function DaysChart({
     >
       <figcaption>
         <div>
-          <h2>Time available, time used</h2>
+          <h2>Past case: planned and actual working days</h2>
           <p className="small muted">Working days · all bars start at zero</p>
         </div>
         {short > 0 && (
@@ -85,7 +85,7 @@ export function DaysChart({
               <span>{r.label}</span>
               <strong className="chart-value">
                 {r.value}
-                <span className="sr-only"> working days</span>
+                <span className="sr-only"> working {r.value === 1 ? "day" : "days"}</span>
               </strong>
             </div>
             <div className={`chart-track track-${r.kind}`}>
@@ -108,7 +108,7 @@ export function DaysChart({
         ))}
         <div className="chart-axis">
           <span>0</span>
-          <span>{max} working days</span>
+          <span>{max} working {max === 1 ? "day" : "days"}</span>
         </div>
       </div>
       {short > 0 && (

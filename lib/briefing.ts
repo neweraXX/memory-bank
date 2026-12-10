@@ -25,7 +25,7 @@ export function buildBriefing(
   const notes = closest.timeline.filter((_, i, all) => i === 0 || i === all.length - 1);
   return {
     ...base,
-    headline: `${partial ? "Partly similar: " : ""}${closest.title} (${caseLabel(closest.id)}) — estimated ${closest.estimateDays} working ${closest.estimateDays === 1 ? "day" : "days"}, took ${closest.actualDays}; ${closest.outcome}.`,
+    headline: `${partial ? "Some overlap found. Check the differences before reusing this case. " : ""}Past case: ${closest.title} (${caseLabel(closest.id)}) — estimated ${closest.estimateDays} working ${closest.estimateDays === 1 ? "day" : "days"}, took ${closest.actualDays}; ${closest.outcome}.`,
     howItWent: notes.map((e) => ({ text: e.text, cites: [e.id], date: e.date, author: e.author })),
     differences: compare(profile, closest, libraryId),
     lessons: closest.lessons.map((text) => ({ text, cites: [closest.id], from: closest.id, personLeft: false })),

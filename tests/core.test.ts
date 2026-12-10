@@ -40,7 +40,7 @@ test("briefings copy first/last notes, lessons and artifact summaries exactly in
       assert.ok(b.headline.includes(c.title) && b.headline.includes(caseLabel(c.id)) && b.headline.includes(String(c.estimateDays)) && b.headline.includes(String(c.actualDays)) && b.headline.includes(c.outcome));
       assert.deepEqual(b.differences, compare(profile, c, libraryId));
       if (verdict === "partial precedent") {
-        assert.match(b.headline, /^Partly similar/);
+        assert.match(b.headline, /^Some overlap found/);
         assert.deepEqual(b.plan, []);
         assert.deepEqual(b.openQuestions, [...commonConfirmations(profile), ...(c.askClient ?? []).map((s) => `Ask the client: ${s} — check whether this applies`), ...(c.teamChecks ?? []).map((s) => `Team check: ${s} — check whether this applies`)]);
       } else {

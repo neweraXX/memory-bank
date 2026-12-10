@@ -23,7 +23,7 @@ export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
     return {
       label: "No similar case",
       tone: "neutral",
-      title: "No similar case in this library",
+      title: "We could not find a matching case in this library.",
       note: "Clarify the request before choosing past work to reuse.",
     };
   const partial = verdict === "partial precedent";
@@ -31,7 +31,7 @@ export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
   const high = result.briefing.differences.some((d) => d.risk === "high");
   return {
     label: partial
-      ? "Partly similar"
+      ? "Some overlap found"
       : short || high
         ? "Needs checking"
         : "Related case found",

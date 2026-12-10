@@ -141,20 +141,27 @@ export function DetailSection({
 export function WorkDays({
   planned,
   actual,
+  deadline,
 }: {
   planned: number;
   actual: number;
+  deadline?: number;
 }) {
   return (
     <div
       className="work-days"
-      aria-label={`Working days: ${planned} planned, ${actual} used`}
+      aria-label={`Working days: ${deadline ? `client deadline ${deadline}, ` : ""}our estimate ${planned}, took ${actual}`}
     >
+      {deadline ? (
+        <span>
+          Client deadline <b>{deadline}</b>
+        </span>
+      ) : null}
       <span>
-        Planned <b>{planned}</b>
+        Our estimate <b>{planned}</b>
       </span>
       <span>
-        Actual <b>{actual}</b>
+        Took <b>{actual}</b>
       </span>
       <span className="muted">working days</span>
     </div>

@@ -170,7 +170,11 @@ export default function CaseDrawer({
             </div>
           )}
         </dl>
-        <WorkDays planned={c.estimateDays} actual={c.actualDays} />
+        <WorkDays
+          deadline={c.attributes.deadlineDays}
+          planned={c.estimateDays}
+          actual={c.actualDays}
+        />
         <section>
           <h3>The request</h3>
           <p>“{c.request}”</p>
