@@ -233,6 +233,17 @@ tr:last-child td, tr:last-child th { border-bottom: 0; }
 .matched-row > * + * { margin-top: 8px; }
 .vote-message:empty { display: none; }
 .vote { margin-top: 16px; }
+.vote-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; touch-action: manipulation; transition: background-color 120ms ease, color 120ms ease; }
+.vote-btn svg { display: block; flex-shrink: 0; pointer-events: none; }
+@media (hover: hover) { .vote-btn:not(:disabled):hover { background: var(--canvas); color: var(--text); } }
+.vote-btn:not(:disabled):active { background: var(--canvas); color: var(--text); }
+.vote-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.vote-btn[aria-pressed="true"] { background: var(--canvas); color: var(--text); }
+.vote-btn[aria-pressed="true"] .vote-hand { fill: currentColor; }
+.vote-btn[aria-pressed="true"] .vote-cuff { stroke: var(--canvas); }
+.vote-btn:disabled { cursor: default; }
+.vote-btn:disabled[aria-pressed="false"] { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .vote-btn { transition: none; } }
 .feedback-section { margin-top: 24px; padding: 24px; }
 .feedback-section .vote { margin-top: 0; margin-bottom: 8px; }
 .detail-section { border-top: 1px solid var(--border); margin-top: 24px; }
@@ -309,6 +320,7 @@ tr:last-child td, tr:last-child th { border-bottom: 0; }
   .workspace-header { gap: 8px; }
   .header-team { max-width: 160px; text-align: right; }
   .btn, .chip, input, select, .cite, .text-link { min-height: 44px; }
+  .vote-btn { width: 44px; height: 44px; }
   .request-panel, .metric-card, .confirm-section, .similarity-section, .tab-panel, .clarify-section, .feedback-section, .days-chart { padding: 16px; }
   .request-panel > .section-heading { margin-bottom: 16px; }
   textarea { min-height: 200px; }
