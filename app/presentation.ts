@@ -1,8 +1,8 @@
 import type { AnalyzeResult, PastCase } from "../lib/types.ts";
-import { commonConfirmations } from "../lib/confirmations.ts";
+import { commonConfirmations, statesDeadline } from "../lib/confirmations.ts";
 
 export function draftReply(result: AnalyzeResult, closestCase?: PastCase, requestText = ""): string {
-  const hasStatedDays = /\b\d+\s+(?:working\s+)?days?\b/i.test(requestText);
+  const hasStatedDays = statesDeadline(requestText);
   const checks = [
     ...commonConfirmations(undefined, hasStatedDays),
     ...(result.briefing.verdict === "strong precedent" ? closestCase?.askClient ?? [] : []),

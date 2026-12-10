@@ -11,7 +11,8 @@ import {
   sameWorkHistory,
 } from "../app/presentation.ts";
 import type { AnalyzeResult, PastCase } from "../lib/types.ts";
-import { commonConfirmations } from "../lib/confirmations.ts";
+import { commonConfirmations, statesDeadline } from "../lib/confirmations.ts";
+import { getProfile } from "../lib/cache.ts";
 
 const { checkColors, findHardcodedColors, publicTokens } = colorGuard;
 
@@ -111,6 +112,31 @@ test("client reply uses only shared confirmations and strong case checks, never 
     draftReply(result("no precedent"), undefined, "We need it in 5 working days.").includes("Whether the date can move if our checks find more work"),
     draftReply(result("no precedent"), undefined, "We need it soon.").includes("Whether the date can move if our checks find more work"),
   );
+});
+
+test("draft reply and on-page list ask the same date question for every example", () => {
+  let checked = 0;
+  for (const lib of ["forms", "it", "support"] as const) {
+    const samples: { label: string; text: string }[] = JSON.parse(readFileSync(`data/libraries/${lib}/samples.json`, "utf8"));
+    for (const s of samples) {
+      const profile = getProfile(s.text, lib)?.profile;
+      assert.ok(profile, `${lib}: ${s.label} has a saved profile`);
+      // The draft must not read the AI profile, so reading it throws.
+      const r = {
+        briefing: { verdict: "no precedent", differences: [] },
+        get profile(): never { throw new Error("Do not read AI profile in client reply"); },
+      } as unknown as AnalyzeResult;
+      const bullets = draftReply(r, undefined, s.text).split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
+      assert.deepEqual(bullets, commonConfirmations(profile), `${lib}: ${s.label}`);
+      checked++;
+    }
+  }
+  assert.equal(checked, 18);
+  for (const text of ["in 3 weeks", "within two working days", "restore it today", "in 5 business days", "live in two weeks"])
+    assert.ok(statesDeadline(text), text);
+  // Known limits: history and durations are not deadlines; month words are not read.
+  for (const text of ["two days ago", "a day of downtime", "3 weeks of logs", "since 2 days", "the issue started today", "before next month", "150,000 accounts"])
+    assert.ok(!statesDeadline(text), text);
 });
 
 test("missed-date count requires three cases of this work type and only counts Late", () => {
