@@ -14,6 +14,7 @@ import {
 } from "./ReviewVisuals.tsx";
 import { LIBRARIES, libraryHref, type LibraryId } from "@/lib/libraries.ts";
 import { THRESHOLDS } from "@/lib/thresholds.ts";
+import { clientConfirmations, DATE_QUESTIONS, statesDeadline } from "@/lib/confirmations.ts";
 import {
   decisionCopy,
   draftReply,
@@ -245,7 +246,7 @@ export default function MemoryBank({
   const closest =
     hasCase && result ? byId.get(result.matches[0]?.caseId) : undefined;
   const busy = loading || Object.values(pending).some(Boolean);
-  const copy = result ? decisionCopy(result, closest) : null;
+  const copy = result ? decisionCopy(result, closest, text) : null;
   const verdictKind: keyof typeof VERDICT_ICON = !result
     ? "related"
     : result.briefing.verdict === "no precedent"
@@ -263,8 +264,9 @@ export default function MemoryBank({
       .replace(/[.!?]+$/, "");
   const confirmations: (Cited & { attribution?: string[] })[] = [];
   for (const item of [
-    ...(b?.openQuestions ?? []).map((text) => ({
-      text,
+    ...(b?.openQuestions ?? []).map((q) => ({
+      // The date question comes from the client's words, exactly as in the draft.
+      text: DATE_QUESTIONS.has(q) ? clientConfirmations(text)[2] : q,
       cites: [] as string[],
     })),
     ...(hasCase ? b.plan : []),
@@ -589,7 +591,9 @@ export default function MemoryBank({
                       "Past job was planned for",
                       closest.estimateDays,
                       "Past plan",
-                      "We have not confirmed your deadline. Please confirm the exact date.",
+                      statesDeadline(text)
+                        ? "A deadline is stated, but not in working days. Confirm the exact time."
+                        : "We have not confirmed your deadline. Please confirm the exact date.",
                     )}
                 {metric(
                   "Past case: duration, not an estimate for this request",
@@ -653,7 +657,7 @@ export default function MemoryBank({
                             <li key={`${suggestion.noteId}-${suggestion.question}`}>
                               <p className="ai-question">{suggestion.question}</p>
                               <blockquote className="source-quote">
-                                <p className="small source-meta">Copied from the note · {niceDate(note.date)} · {note.author}</p>
+                                <p className="small source-meta">Copied from {caseLabel(sourceCase!.id)} · {niceDate(note.date)} · {note.author}</p>
                                 <p>{note.text}</p>
                               </blockquote>
                               <div className="source-links">{sourceButton(note.id)}</div>
@@ -780,7 +784,7 @@ export default function MemoryBank({
                       {diffs.length ? (
                         <table className="comparison-table responsive-table">
                           <caption>
-                            Checks to review before agreeing the work. Concern
+                            Checks to review before making a promise. Concern
                             levels are not predictions.
                           </caption>
                           <thead>

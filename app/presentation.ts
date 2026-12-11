@@ -1,24 +1,24 @@
 import type { AnalyzeResult, PastCase } from "../lib/types.ts";
-import { commonConfirmations, statesDeadline } from "../lib/confirmations.ts";
+import { clientConfirmations, statesDeadline } from "../lib/confirmations.ts";
 
 export function draftReply(result: AnalyzeResult, closestCase?: PastCase, requestText = ""): string {
-  const hasStatedDays = statesDeadline(requestText);
   const checks = [
-    ...commonConfirmations(undefined, hasStatedDays),
+    ...clientConfirmations(requestText),
     ...(result.briefing.verdict === "strong precedent" ? closestCase?.askClient ?? [] : []),
   ];
   return [
     "Thank you for your request.",
-    "Before we can confirm a date, could you please confirm:",
+    "Before we commit to a timeline, could you please confirm:",
     checks.map((text) => `- ${text}`).join("\n"),
-    "Once we receive this information, we will review it and get back to you about a date.",
+    "Once we receive this information, we will review it and come back with a timeline we can keep.",
   ].join("\n\n");
 }
 
 // Presentation only: never changes the verdict, ranking or briefing.
-export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
+export function decisionCopy(result: AnalyzeResult, closest?: PastCase, requestText = "") {
   const { verdict } = result.briefing;
   const days = result.profile.deadlineDays;
+  const stated = statesDeadline(requestText);
   if (verdict === "no precedent")
     return {
       label: "No similar case",
@@ -41,14 +41,16 @@ export function decisionCopy(result: AnalyzeResult, closest?: PastCase) {
       : partial
         ? "Check which parts of the past work carry over"
         : days === undefined
-          ? "Check how many working days are available before agreeing a date"
+          ? stated
+            ? "A deadline is stated. Check it before making a promise"
+            : "Check how many working days are available before making a promise"
           : high
-            ? "Resolve the open checks before agreeing the work"
-            : "Review the past case before agreeing the work",
+            ? "Resolve the open checks before making a promise"
+            : "Review the past case before making a promise",
     note: short
       ? `The closest past job took ${closest.actualDays} working days. Confirm scope, review and retesting time; past timing is not an estimate.${partial ? " This is only a partial match." : ""}`
       : days === undefined
-        ? `${closest ? `The closest past job took ${closest.actualDays} working days. This is a reason to check scope and timing, not an estimate for this request. ` : ""}Ask how many working days are available before promising a date.`
+        ? `${closest ? `The closest past job took ${closest.actualDays} working days. Past timing is not an estimate for this request. ` : ""}${stated ? "Confirm the exact deadline and what can be done by then before making a promise." : "Ask how many working days are available before making a promise."}`
         : "Confirm scope, timing and who will review the work. Past timing is not an estimate.",
   };
 }
