@@ -2,7 +2,7 @@ import { WORK_TYPES } from "./types.ts";
 import { LIBRARIES, type LibraryId } from "./libraries.ts";
 
 // These exact prompts are included in the profile cache fingerprint.
-export const PROFILE_PROMPT = `You extract a request for Kestrel Forms, a made-up team that turns fund subscription booklets into online investor forms and checks them.
+export const PROFILE_PROMPT = `You extract a request for a made-up forms team that turns fund subscription booklets into online investor forms and checks them.
 All cases, people and funds in this demo are fictional. Do not describe their decisions as industry practice or legal requirements.
 Return JSON with exactly these keys:
 - summary: one short sentence in plain English

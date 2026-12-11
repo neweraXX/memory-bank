@@ -3,18 +3,33 @@
     "id": "KF-101",
     "title": "Four investor paths in a new subscription form",
     "type": "New form build",
-    "client": { "name": "Fable Orchard Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Fable Orchard Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Please turn our 42-page subscription booklet into an online form. Individuals, joint investors, trusts and companies need different questions. We want it ready in 12 working days.",
     "attributes": {
       "systems": [],
       "volume": 42,
       "volumeUnit": "pages",
       "deadlineDays": 12,
-      "languages": ["English"],
-      "tags": ["subscription booklet", "investor type", "branching", "signature", "new form"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "subscription booklet",
+        "investor type",
+        "branching",
+        "signature",
+        "new form"
+      ]
     },
     "owner": "Mara Fen",
-    "team": ["Ivo Reed", "Nia Vale"],
+    "team": [
+      "Ivo Reed",
+      "Nia Vale"
+    ],
     "opened": "2026-03-02",
     "closed": "2026-03-17",
     "estimateDays": 9,
@@ -25,7 +40,7 @@
         "date": "2026-03-02",
         "source": "ticket",
         "author": "Mara Fen",
-        "text": "Kestrel Forms received booklet v1, 42 pages. Due 17 March. Estimate 9 working days. Build individual, joint, trust and company paths; each must reach signing."
+        "text": "The forms team received booklet v1, 42 pages. Due 17 March. Estimate 9 working days. Build individual, joint, trust and company paths; each must reach signing."
       },
       {
         "date": "2026-03-04",
@@ -47,8 +62,12 @@
       }
     ],
     "resolution": "All four investor paths reached signing. Delivered on time, using all 12 days rather than the 9 estimated.",
-    "askClient": ["Which questions each investor type should see"],
-    "teamChecks": ["Every investor type can finish signing"],
+    "askClient": [
+      "Which questions each investor type should see"
+    ],
+    "teamChecks": [
+      "Every investor type can finish signing"
+    ],
     "lessons": [
       "Map each booklet question to an investor path before building.",
       "Test every path through signing, including questions it should skip."
@@ -70,18 +89,33 @@
     "id": "KF-102",
     "title": "The lawyer sent booklet v3 during the build",
     "type": "Document change",
-    "client": { "name": "Moss Lantern Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Moss Lantern Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "We have started the form from v2. Our lawyer sent v3 of the 36-page subscription booklet. Can you update it without moving Friday's review?",
     "attributes": {
       "systems": [],
       "volume": 36,
       "volumeUnit": "pages",
       "deadlineDays": 5,
-      "languages": ["English"],
-      "tags": ["subscription booklet", "document version", "lawyer changes", "question mapping", "retest"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "subscription booklet",
+        "document version",
+        "lawyer changes",
+        "question mapping",
+        "retest"
+      ]
     },
     "owner": "Ivo Reed",
-    "team": ["Mara Fen", "Nia Vale"],
+    "team": [
+      "Mara Fen",
+      "Nia Vale"
+    ],
     "opened": "2026-04-06",
     "closed": "2026-04-15",
     "estimateDays": 4,
@@ -114,8 +148,14 @@
       }
     ],
     "resolution": "Updated to v3 after comparing both booklets. Review moved from 10 to 15 April to allow retesting.",
-    "askClient": ["Which booklet version we should use", "A copy of the booklet with the changes marked"],
-    "teamChecks": ["Without a marked copy, allow time to compare every page", "Retest the affected investor types"],
+    "askClient": [
+      "Which booklet version we should use",
+      "A copy of the booklet with the changes marked"
+    ],
+    "teamChecks": [
+      "Without a marked copy, allow time to compare every page",
+      "Retest the affected investor types"
+    ],
     "lessons": [
       "Record the booklet version beside each change.",
       "Ask for a marked copy; otherwise allow time to compare every page and retest affected paths."
@@ -132,18 +172,32 @@
     "id": "KF-103",
     "title": "QA missed a question and its instruction",
     "type": "Form QA",
-    "client": { "name": "Pebble Kite Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Pebble Kite Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Please QA the 68 questions in our subscription form against booklet v4 before invitations. Include instructions, not just answer fields.",
     "attributes": {
       "systems": [],
       "volume": 68,
       "volumeUnit": "questions",
       "deadlineDays": 4,
-      "languages": ["English"],
-      "tags": ["missing question", "instructions", "page comparison", "qa", "trust"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "missing question",
+        "instructions",
+        "page comparison",
+        "qa",
+        "trust"
+      ]
     },
     "owner": "Nia Vale",
-    "team": ["Ivo Reed"],
+    "team": [
+      "Ivo Reed"
+    ],
     "opened": "2026-05-04",
     "closed": "2026-05-08",
     "estimateDays": 3,
@@ -176,8 +230,13 @@
       }
     ],
     "resolution": "Held invitations, restored the question and instruction, and passed a second comparison. Release was one working day late.",
-    "askClient": ["Which booklet version the form should match", "Whether any booklet item should be left out of the form"],
-    "teamChecks": ["Compare every page, including instructions and answer choices"],
+    "askClient": [
+      "Which booklet version the form should match",
+      "Whether any booklet item should be left out of the form"
+    ],
+    "teamChecks": [
+      "Compare every page, including instructions and answer choices"
+    ],
     "lessons": [
       "Compare instructions as well as questions and choices.",
       "Mark each booklet item as included, conditional or intentionally omitted, with a reason."
@@ -194,18 +253,32 @@
     "id": "KF-104",
     "title": "The trust path could not reach signing",
     "type": "Form QA",
-    "client": { "name": "Copper Fern Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Copper Fern Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Our test trust investor cannot reach signing. The individual path works. Please check the 54-question form before tomorrow's invitations.",
     "attributes": {
       "systems": [],
       "volume": 54,
       "volumeUnit": "questions",
       "deadlineDays": 2,
-      "languages": ["English"],
-      "tags": ["trust", "branching", "signature", "cannot complete", "qa"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "trust",
+        "branching",
+        "signature",
+        "cannot complete",
+        "qa"
+      ]
     },
     "owner": "Ivo Reed",
-    "team": ["Nia Vale"],
+    "team": [
+      "Nia Vale"
+    ],
     "opened": "2026-06-08",
     "closed": "2026-06-10",
     "estimateDays": 1,
@@ -238,8 +311,13 @@
       }
     ],
     "resolution": "Fixed the trust signing condition and retested both trustee paths. Invitations were delayed and the delivery lead was involved.",
-    "askClient": ["Which trustee situations your investors have"],
-    "teamChecks": ["Each trustee situation can finish signing", "No hidden answer is blocking signing"],
+    "askClient": [
+      "Which trustee situations your investors have"
+    ],
+    "teamChecks": [
+      "Each trustee situation can finish signing",
+      "No hidden answer is blocking signing"
+    ],
     "lessons": [
       "A path is not tested until it reaches signing.",
       "Check signing conditions for answers hidden from that investor type."
@@ -256,18 +334,32 @@
     "id": "KF-105",
     "title": "A required field appeared only after Yes",
     "type": "Investor support",
-    "client": { "name": "Willow Thimble Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Willow Thimble Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Three investors cannot continue. They chose Yes to acting for someone else and a required name field appeared. One changed back to No but is still stuck. Can you help today?",
     "attributes": {
       "systems": [],
       "volume": 3,
       "volumeUnit": "investors",
       "deadlineDays": 1,
-      "languages": ["English"],
-      "tags": ["conditional required field", "hidden question", "cannot complete", "answer change", "support"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "conditional required field",
+        "hidden question",
+        "cannot complete",
+        "answer change",
+        "support"
+      ]
     },
     "owner": "Eli Wren",
-    "team": ["Ivo Reed"],
+    "team": [
+      "Ivo Reed"
+    ],
     "opened": "2026-07-13",
     "closed": "2026-07-13",
     "estimateDays": 1,
@@ -300,8 +392,12 @@
       }
     ],
     "resolution": "Aligned the required check with visibility. All three investors continued the same day.",
-    "askClient": ["When the extra name should be required"],
-    "teamChecks": ["Test Yes, No, and changing Yes back to No"],
+    "askClient": [
+      "When the extra name should be required"
+    ],
+    "teamChecks": [
+      "Test Yes, No, and changing Yes back to No"
+    ],
     "lessons": [
       "Test changing an answer back, not just the first selection.",
       "A hidden field must not block progress when the agreed path does not require it."
@@ -318,18 +414,32 @@
     "id": "KF-106",
     "title": "Old fund logic hid company questions",
     "type": "New form build",
-    "client": { "name": "Paper Otter Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Paper Otter Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Can we copy our previous fund's form for this new 30-page subscription booklet? The company section looks similar. We need it in 6 working days.",
     "attributes": {
       "systems": [],
       "volume": 30,
       "volumeUnit": "pages",
       "deadlineDays": 6,
-      "languages": ["English"],
-      "tags": ["copied logic", "old fund", "company", "branching", "new form"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "copied logic",
+        "old fund",
+        "company",
+        "branching",
+        "new form"
+      ]
     },
     "owner": "Mara Fen",
-    "team": ["Nia Vale"],
+    "team": [
+      "Nia Vale"
+    ],
     "opened": "2026-08-03",
     "closed": "2026-08-12",
     "estimateDays": 4,
@@ -362,8 +472,12 @@
       }
     ],
     "resolution": "Rechecked copied conditions and corrected the company path. Unreviewed old logic caused a late delivery.",
-    "askClient": ["Which questions and answer choices apply to each investor type"],
-    "teamChecks": ["Check every copied rule against the new booklet"],
+    "askClient": [
+      "Which questions and answer choices apply to each investor type"
+    ],
+    "teamChecks": [
+      "Check every copied rule against the new booklet"
+    ],
     "lessons": [
       "Treat copied conditions as unreviewed until matched to the new booklet.",
       "Similar wording does not confirm an old answer list or branch still applies."
@@ -380,18 +494,33 @@
     "id": "KF-107",
     "title": "A second language for an existing form",
     "type": "Document change",
-    "client": { "name": "Velvet Acorn Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Velvet Acorn Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Please add Spanish beside our English subscription form. There are 72 questions. We will supply the translated booklet and want both versions in 10 working days.",
     "attributes": {
       "systems": [],
       "volume": 72,
       "volumeUnit": "questions",
       "deadlineDays": 10,
-      "languages": ["English", "Spanish"],
-      "tags": ["second language", "translation", "question mapping", "instructions", "retest"]
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "tags": [
+        "second language",
+        "translation",
+        "question mapping",
+        "instructions",
+        "retest"
+      ]
     },
     "owner": "Nia Vale",
-    "team": ["Eli Wren"],
+    "team": [
+      "Eli Wren"
+    ],
     "opened": "2026-09-07",
     "closed": "2026-09-18",
     "estimateDays": 7,
@@ -424,8 +553,12 @@
       }
     ],
     "resolution": "Added fund-supplied Spanish text, obtained its review and tested both languages. Delivered on time using all 10 days.",
-    "askClient": ["Who will supply and approve the translated wording"],
-    "teamChecks": ["Check instructions, choices and phone layout in both languages"],
+    "askClient": [
+      "Who will supply and approve the translated wording"
+    ],
+    "teamChecks": [
+      "Check instructions, choices and phone layout in both languages"
+    ],
     "lessons": [
       "Confirm who supplies and approves translated wording.",
       "Check instructions, choices and phone layout in both languages."
@@ -442,18 +575,34 @@
     "id": "KF-108",
     "title": "Investors called support just before the deadline",
     "type": "Investor support",
-    "client": { "name": "Amber Spindle Fund", "segment": "Mid-market", "industry": "Fictional investment fund" },
+    "client": {
+      "name": "Amber Spindle Fund",
+      "segment": "Mid-market",
+      "industry": "Fictional investment fund"
+    },
     "request": "Six joint investors cannot finish and are calling support. The deadline is this afternoon. They enter the second investor's details but cannot reach signing. Please help now.",
     "attributes": {
       "systems": [],
       "volume": 6,
       "volumeUnit": "investors",
       "deadlineDays": 1,
-      "languages": ["English"],
-      "tags": ["joint", "signature", "cannot complete", "deadline", "support", "escalation"]
+      "languages": [
+        "English"
+      ],
+      "tags": [
+        "joint",
+        "signature",
+        "cannot complete",
+        "deadline",
+        "support",
+        "escalation"
+      ]
     },
     "owner": "Eli Wren",
-    "team": ["Ivo Reed", "Nia Vale"],
+    "team": [
+      "Ivo Reed",
+      "Nia Vale"
+    ],
     "opened": "2026-10-19",
     "closed": "2026-10-20",
     "estimateDays": 1,
@@ -486,8 +635,12 @@
       }
     ],
     "resolution": "Fixed shared-address logic and contacted all six investors. Two finished the next day under an extension agreed by the fund contact in this case.",
-    "askClient": ["The investor type and the last choice made before getting stuck"],
-    "teamChecks": ["Someone follows up until each investor has finished"],
+    "askClient": [
+      "The investor type and the last choice made before getting stuck"
+    ],
+    "teamChecks": [
+      "Someone follows up until each investor has finished"
+    ],
     "lessons": [
       "Capture investor type and the last choice before the blocker.",
       "A fix passing QA does not mean every investor has returned and completed."

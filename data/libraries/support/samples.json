@@ -1,7 +1,7 @@
 [
   {
     "label": "Orders missing at dispatch",
-    "text": "Our Ordelin orders say sent, but the dispatch desk cannot see them in Ledgernest. Quite a few shops are affected this morning. Please get them through by tomorrow and tell us whether entering them again would cause problems.",
+    "text": "Orders in our order app say sent, but the dispatch desk cannot see them in the dispatch system. Quite a few shops are affected this morning. Please get them through by tomorrow and tell us whether entering them again would cause problems.",
     "expectTop": [
       "SUP-101"
     ],
@@ -9,7 +9,7 @@
   },
   {
     "label": "New phones cannot approve sign-in",
-    "text": "Our depot team got replacement phones. Their passwords work, but the next screen still expects approval from the old phones. Everyone needs their usual Ledgernest access for tomorrow's stock check.",
+    "text": "Our depot team got replacement phones. Their passwords work, but the next screen still expects approval from the old phones. Everyone needs their usual dispatch system access for tomorrow's stock check.",
     "expectTop": [
       "SUP-103"
     ],
@@ -21,11 +21,11 @@
     "expectTop": [
       "SUP-105"
     ],
-    "expectVerdict": "strong precedent"
+    "expectVerdict": "partial precedent"
   },
   {
     "label": "New districts missing on field phones",
-    "text": "The office can select the new districts when adding shops, but our field phones cannot. The company catalogue says we are up to date, although the phones show an older Roamvelle version. We have enrolment visits tomorrow.",
+    "text": "The office can select the new districts when adding shops, but our field phones cannot. The company catalogue says we are up to date, although the phones show an older field sales app version. We have enrolment visits tomorrow.",
     "expectTop": [
       "SUP-107"
     ],

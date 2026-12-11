@@ -1,7 +1,7 @@
 [
   {
     "label": "CRM migration, Vietnamese & Japanese data",
-    "text": "Hi team, Kaito Freight is leaving Salesforce. We need about 150,000 accounts and contacts moved into Kestrel in 3 weeks. Our sales offices are in Hanoi and Tokyo, so a lot of names are in Vietnamese and Japanese. Can you confirm the plan?",
+    "text": "Hi team, Kaito Freight is leaving Salesforce. We need about 150,000 accounts and contacts moved into the platform in 3 weeks. Our sales offices are in Hanoi and Tokyo, so a lot of names are in Vietnamese and Japanese. Can you confirm the plan?",
     "expectTop": [
       "KST-104",
       "KST-162",
@@ -27,7 +27,7 @@
   },
   {
     "label": "5,000 LPs signing subscription docs",
-    "text": "We are launching Fund IV and need 5,000 limited partners to e-sign subscription documents in Kestrel. Legal is still editing the agreement. First close is in 15 working days.",
+    "text": "We are launching Fund IV and need 5,000 limited partners to e-sign subscription documents in the platform. Legal is still editing the agreement. First close is in 15 working days.",
     "expectTop": [
       "KST-131"
     ],
@@ -35,7 +35,7 @@
   },
   {
     "label": "Workday integration (new system)",
-    "text": "Could Kestrel pull new hires and terminations from Workday every night so that user accounts are created and removed automatically?",
+    "text": "Could the platform pull new hires and terminations from Workday every night so that user accounts are created and removed automatically?",
     "expectTop": [
       "KST-128",
       "KST-170",

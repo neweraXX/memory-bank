@@ -1,14 +1,14 @@
 [
   {
     "id": "KST-104",
-    "title": "Salesforce to Kestrel migration for Corvid Logistics",
+    "title": "Salesforce migration to the platform for Corvid Logistics",
     "type": "Data migration",
     "client": {
       "name": "Corvid Logistics",
       "segment": "Mid-market",
       "industry": "Logistics"
     },
-    "request": "We are moving off Salesforce at the end of the quarter. Please bring over all accounts, contacts and open opportunities so our account managers can work in Kestrel from day one.",
+    "request": "We are moving off Salesforce at the end of the quarter. Please bring over all accounts, contacts and open opportunities so our account managers can work in the platform from day one.",
     "attributes": {
       "systems": [
         "Salesforce"
@@ -78,7 +78,7 @@
       {
         "name": "sf-export-mapper.py",
         "kind": "script",
-        "summary": "Transforms Salesforce Data Loader CSVs into Kestrel import format, with picklist mapping from a sheet."
+        "summary": "Transforms Salesforce Data Loader CSVs into platform import format, with picklist mapping from a sheet."
       },
       {
         "name": "Migration dedupe checklist v1",
@@ -160,7 +160,7 @@
       "segment": "Enterprise",
       "industry": "Manufacturing"
     },
-    "request": "Finance needs supplier and contract data from Kestrel in SAP every morning. SAP can pick up a file from SFTP.",
+    "request": "Finance needs supplier and contract data from the platform in SAP every morning. SAP can pick up a file from SFTP.",
     "attributes": {
       "systems": [
         "SAP",
@@ -233,7 +233,7 @@
       {
         "name": "SAP field mapping sheet",
         "kind": "template",
-        "summary": "Kestrel to SAP field mapping including length limits."
+        "summary": "Platform-to-SAP field mapping including length limits."
       }
     ]
   },
@@ -246,7 +246,7 @@
       "segment": "Mid-market",
       "industry": "Wealth management"
     },
-    "request": "We send a quarterly PDF to each investor. Can Kestrel generate it from the data we already keep there?",
+    "request": "We send a quarterly PDF to each investor. Can the platform generate it from the data we already keep there?",
     "attributes": {
       "systems": [],
       "volume": 650,
@@ -309,7 +309,7 @@
       "segment": "Mid-market",
       "industry": "Real estate"
     },
-    "request": "All our client and property data lives in a few Excel files. We want it in Kestrel in two weeks.",
+    "request": "All our client and property data lives in a few Excel files. We want it in the platform in two weeks.",
     "attributes": {
       "systems": [
         "Excel"
@@ -499,7 +499,7 @@
         "date": "2025-06-16",
         "source": "email",
         "author": "Tidewater Insurance (IT security)",
-        "text": "In testing, a disabled user is still in the 'Claims' group in Kestrel. That fails our leaver policy."
+        "text": "In testing, a disabled user is still in the 'Claims' group in the platform. That fails our leaver policy."
       },
       {
         "date": "2025-06-17",
@@ -511,7 +511,7 @@
         "date": "2025-06-24",
         "source": "ticket",
         "author": "Daniel Okafor",
-        "text": "Department attribute mapped to Kestrel teams. Leaver test passed with IT security watching."
+        "text": "Department attribute mapped to platform teams. Leaver test passed with IT security watching."
       }
     ],
     "resolution": "Azure AD SAML + SCIM live after early upgrade to release 4.12 (fix for ENG-882) and a witnessed leaver test.",
@@ -537,7 +537,7 @@
       "segment": "Enterprise",
       "industry": "Venture capital"
     },
-    "request": "We are closing a new fund and need to onboard about 3,000 investors, each signing a subscription agreement in Kestrel.",
+    "request": "We are closing a new fund and need to onboard about 3,000 investors, each signing a subscription agreement in the platform.",
     "attributes": {
       "systems": [],
       "volume": 3000,
@@ -602,7 +602,7 @@
   },
   {
     "id": "KST-133",
-    "title": "HubSpot to Kestrel migration for Saffron Retail Group",
+    "title": "HubSpot migration to the platform for Saffron Retail Group",
     "type": "Data migration",
     "client": {
       "name": "Saffron Retail Group",
@@ -698,7 +698,7 @@
       "segment": "Enterprise",
       "industry": "Private equity"
     },
-    "request": "Our sales team stays in Salesforce, operations work in Kestrel. Contacts and accounts must stay in sync both ways.",
+    "request": "Our sales team stays in Salesforce, operations work in the platform. Contacts and accounts must stay in sync both ways.",
     "attributes": {
       "systems": [
         "Salesforce"
@@ -764,7 +764,7 @@
       "segment": "Enterprise",
       "industry": "Investment advisory"
     },
-    "request": "Our data team wants all Kestrel activity data in our Snowflake warehouse daily for their own dashboards.",
+    "request": "Our data team wants all platform activity data in our Snowflake warehouse daily for their own dashboards.",
     "attributes": {
       "systems": [
         "Snowflake"
@@ -821,7 +821,7 @@
       "segment": "Enterprise",
       "industry": "Shipping"
     },
-    "request": "Move our customer and contract records from Dynamics 365 into Kestrel. Our offices are in Singapore, Ho Chi Minh City and Osaka.",
+    "request": "Move our customer and contract records from Dynamics 365 into the platform. Our offices are in Singapore, Ho Chi Minh City and Osaka.",
     "attributes": {
       "systems": [
         "Dynamics 365"
@@ -970,7 +970,7 @@
       "segment": "Mid-market",
       "industry": "Telecom"
     },
-    "request": "Post a message to our Slack channel when a contract is approved in Kestrel.",
+    "request": "Post a message to our Slack channel when a contract is approved in the platform.",
     "attributes": {
       "systems": [
         "Slack"
@@ -1123,7 +1123,7 @@
       "segment": "Enterprise",
       "industry": "Fund management"
     },
-    "request": "Bring our Salesforce accounts, contacts and investor relationships into Kestrel within three weeks.",
+    "request": "Bring our Salesforce accounts, contacts and investor relationships into the platform within three weeks.",
     "attributes": {
       "systems": [
         "Salesforce"
@@ -1193,7 +1193,7 @@
       "segment": "Enterprise",
       "industry": "Energy"
     },
-    "request": "Sync approved contracts and vendor invoices from Kestrel into NetSuite.",
+    "request": "Sync approved contracts and vendor invoices from the platform into NetSuite.",
     "attributes": {
       "systems": [
         "NetSuite"
@@ -1295,13 +1295,13 @@
         "date": "2026-05-19",
         "source": "note",
         "author": "Daniel Okafor",
-        "text": "Disabled JIT, merged duplicates by lower-cased email, renamed 6 Okta push groups that clashed with existing Kestrel team names."
+        "text": "Disabled JIT, merged duplicates by lower-cased email, renamed 6 Okta push groups that clashed with existing platform team names."
       }
     ],
     "resolution": "JIT disabled, duplicates merged by lower-cased email, clashing push groups renamed. Then SCIM enabled cleanly.",
     "lessons": [
       "Disable JIT provisioning before enabling SCIM, and normalise existing users' emails to lower case first.",
-      "Check Okta push group names against existing Kestrel team names before the first push."
+      "Check Okta push group names against existing platform team names before the first push."
     ],
     "artifacts": []
   },
@@ -1378,7 +1378,7 @@
       "segment": "Mid-market",
       "industry": "Telecom"
     },
-    "request": "We want to leave HubSpot. Please move companies, contacts, deals and the files attached to deals into Kestrel within a month.",
+    "request": "We want to leave HubSpot. Please move companies, contacts, deals and the files attached to deals into the platform within a month.",
     "attributes": {
       "systems": [
         "HubSpot"
@@ -1511,7 +1511,7 @@
       "segment": "Mid-market",
       "industry": "Healthcare"
     },
-    "request": "Move our patient-referral partners and contacts from Pipedrive into Kestrel. We are in Germany and Austria, data must stay in the EU.",
+    "request": "Move our patient-referral partners and contacts from Pipedrive into the platform. We are in Germany and Austria, data must stay in the EU.",
     "attributes": {
       "systems": [
         "Pipedrive"
@@ -1551,7 +1551,7 @@
         "date": "2026-06-25",
         "source": "email",
         "author": "Lumen Dental Group (data protection officer)",
-        "text": "We cannot send any export until the data processing agreement (DPA) with Kestrel is signed by both legal teams."
+        "text": "We cannot send any export until the data processing agreement (DPA) with us is signed by both legal teams."
       },
       {
         "date": "2026-07-09",
@@ -1575,7 +1575,7 @@
       {
         "name": "pipedrive-export.py",
         "kind": "script",
-        "summary": "Exports Pipedrive organizations, persons and deals via API into Kestrel import format."
+        "summary": "Exports Pipedrive organizations, persons and deals via API into platform import format."
       }
     ]
   },
@@ -1588,7 +1588,7 @@
       "segment": "Enterprise",
       "industry": "Manufacturing"
     },
-    "request": "Our controllers want live Kestrel contract data in Power BI dashboards.",
+    "request": "Our controllers want live platform contract data in Power BI dashboards.",
     "attributes": {
       "systems": [
         "Power BI"
@@ -1639,7 +1639,7 @@
       {
         "name": "Power BI template (.pbit)",
         "kind": "template",
-        "summary": "Power BI template wired to the Kestrel OData feed with contract and supplier tables."
+        "summary": "Power BI template wired to the platform OData feed with contract and supplier tables."
       }
     ]
   },
@@ -1823,7 +1823,7 @@
       {
         "name": "Teams adaptive card template",
         "kind": "template",
-        "summary": "Adaptive card JSON for Kestrel event notifications in Microsoft Teams."
+        "summary": "Adaptive card JSON for platform event notifications in Microsoft Teams."
       }
     ]
   },
@@ -1836,7 +1836,7 @@
       "segment": "Mid-market",
       "industry": "Logistics"
     },
-    "request": "Move our customers and contacts from Zoho CRM into Kestrel. Most names and addresses are in Thai.",
+    "request": "Move our customers and contacts from Zoho CRM into the platform. Most names and addresses are in Thai.",
     "attributes": {
       "systems": [
         "Zoho CRM"
@@ -1894,7 +1894,7 @@
       {
         "name": "zoho-export.py",
         "kind": "script",
-        "summary": "Exports Zoho CRM accounts and contacts via API into Kestrel import format."
+        "summary": "Exports Zoho CRM accounts and contacts via API into platform import format."
       }
     ]
   }

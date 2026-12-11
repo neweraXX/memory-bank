@@ -114,7 +114,7 @@ export function exampleDescription(
       : [
           "",
           "Check how sign-in approval moves to the new phone.",
-          "Check the price effective date first.",
+          "Partly similar: check the price effective date first.",
           "Check the app version on the field phones first.",
           "Close match: check the saved report filter first.",
           "Outside L1 work: the app asks you to clarify.",

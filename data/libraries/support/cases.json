@@ -11,9 +11,9 @@
     "request": "The order screen says 67 orders were sent this morning, but the dispatch desk cannot find them. Please recover them before tomorrow's 15:00 loading cut-off and tell us whether anyone needs to enter them again.",
     "attributes": {
       "systems": [
-        "Ordelin",
-        "Relaymere",
-        "Ledgernest"
+        "Order app",
+        "Integration hub",
+        "Dispatch system"
       ],
       "volume": 67,
       "volumeUnit": "orders",
@@ -47,7 +47,7 @@
         "date": "2026-01-12",
         "source": "note",
         "author": "Tavi Neral",
-        "text": "Read-only tracking shows all 67 orders reached Relaymere. No matching destination records or customer credit holds appear in the authorised exports; the blockage is beyond capture."
+        "text": "Read-only tracking shows all 67 orders reached the integration hub. No matching destination records or customer credit holds appear in the authorised exports; the blockage is beyond capture."
       },
       {
         "date": "2026-01-12",
@@ -100,8 +100,8 @@
     "request": "The dispatch system rejected 38 orders this morning and says their delivery dates are invalid. The order team entered the dates from the calendar as usual. Can we get them accepted before today's 11:30 loading decision?",
     "attributes": {
       "systems": [
-        "Ordelin",
-        "Relaymere"
+        "Order app",
+        "Integration hub"
       ],
       "volume": 38,
       "volumeUnit": "orders",
@@ -188,8 +188,8 @@
     "request": "Eleven depot staff have replacement phones and cannot get past the sign-in approval screen. Their passwords still work. We need access back before tomorrow's 10:00 stock check.",
     "attributes": {
       "systems": [
-        "Gatewill",
-        "Ledgernest"
+        "Sign-in service",
+        "Dispatch system"
       ],
       "volume": 11,
       "volumeUnit": "users",
@@ -275,8 +275,8 @@
     "request": "Three staff can sign in, but their shop list looks empty after they return from leave. They used to cover a different branch. Can you get the usual shops back before today's 14:00 visits?",
     "attributes": {
       "systems": [
-        "Gatewill",
-        "Roamvelle"
+        "Sign-in service",
+        "Field sales app"
       ],
       "volume": 3,
       "volumeUnit": "users",
@@ -362,8 +362,8 @@
     "request": "Our refreshed phones show the old prices for 126 shops even though the new price list was approved. The new prices are needed for tomorrow's 09:00 order window. Please check whether something failed.",
     "attributes": {
       "systems": [
-        "Listara",
-        "Roamvelle"
+        "Master data portal",
+        "Field sales app"
       ],
       "volume": 126,
       "volumeUnit": "rows",
@@ -449,8 +449,8 @@
     "request": "The supervisor report is missing today's completed visits for 58 people. Staff say they submitted everything before 16:00, but the report only shows a handful. We need the correct list before tomorrow's 09:00 review.",
     "attributes": {
       "systems": [
-        "Flowmere",
-        "Ordelin"
+        "Reporting portal",
+        "Order app"
       ],
       "volume": 58,
       "volumeUnit": "rows",
@@ -537,9 +537,9 @@
     "request": "Seventeen field phones cannot select the new districts when adding a shop. Office staff can see them. The company app catalogue says our phones are up to date; please sort this out before tomorrow's 10:00 enrolment visits.",
     "attributes": {
       "systems": [
-        "Roamvelle",
-        "Listara",
-        "Taskmere"
+        "Field sales app",
+        "Master data portal",
+        "Device manager"
       ],
       "volume": 17,
       "volumeUnit": "devices",
@@ -567,7 +567,7 @@
         "date": "2026-06-08",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "At 08:15, captured the installed build from all seventeen phones before discussing reference-data repair. Every affected phone runs Roamvelle 7.3; the office comparison uses the approved 7.5 package."
+        "text": "At 08:15, captured the installed build from all seventeen phones before discussing reference-data repair. Every affected phone runs the field sales app 7.3; the office comparison uses the approved 7.5 package."
       },
       {
         "date": "2026-06-08",
@@ -579,7 +579,7 @@
         "date": "2026-06-08",
         "source": "note",
         "author": "Miri Solen",
-        "text": "Taskmere's assignment view still points this device group to the older package. Its up-to-date label means the assigned version is installed, not that the group has the latest approved release."
+        "text": "The device manager's assignment view still points this device group to the older package. Its up-to-date label means the assigned version is installed, not that the group has the latest approved release."
       },
       {
         "date": "2026-06-08",
@@ -626,8 +626,8 @@
     "request": "The inspection screen closes whenever our team opens one particular photo from yesterday's visit. The rest of the inspection appears saved. Can someone help us submit the report before today's 17:00 client handoff?",
     "attributes": {
       "systems": [
-        "Roamvelle",
-        "Flowmere"
+        "Field sales app",
+        "Reporting portal"
       ],
       "volume": 1,
       "volumeUnit": "devices",
@@ -711,12 +711,12 @@
       "segment": "Enterprise",
       "industry": "Field operations"
     },
-    "request": "About 145 people cannot start their morning shift in Roamvelle. It pauses after sign-in with a secure connection message. This has happened on three mornings, and tomorrow's 07:30 dispatch needs the latest assignments.",
+    "request": "About 145 people cannot start their morning shift in the field sales app. It pauses after sign-in with a secure connection message. This has happened on three mornings, and tomorrow's 07:30 dispatch needs the latest assignments.",
     "attributes": {
       "systems": [
-        "Gatewill",
-        "Roamvelle",
-        "Taskmere"
+        "Sign-in service",
+        "Field sales app",
+        "Device manager"
       ],
       "volume": 145,
       "volumeUnit": "sessions",
@@ -803,8 +803,8 @@
     "request": "Several phones keep asking our team to sign in again during the afternoon round. This is happening on shared devices, but not every day. We changed the phones last month and would like it fixed before next week's route planning.",
     "attributes": {
       "systems": [
-        "Gatewill",
-        "Roamvelle"
+        "Sign-in service",
+        "Field sales app"
       ],
       "volume": 8,
       "volumeUnit": "devices",

@@ -13,6 +13,6 @@
     "questions",
     "investors"
   ],
-  "context": "Kestrel Forms, a fictional team turning fund subscription booklets into online investor forms and checking them.",
+  "context": "A fictional forms team turning fund subscription booklets into online investor forms and checking them.",
   "requestHint": "Include the booklet version, investor types and deadline if you know them."
 }
