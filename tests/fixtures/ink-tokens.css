@@ -28,4 +28,10 @@
   --warning-subtle: oklch(97% 0.0272 80);
   --success: oklch(40% 0.080 145);
   --success-subtle: oklch(97% 0.020 145);
+  --ai: oklch(42% 0.135 310);
+  --ai-subtle: oklch(96% 0.022 310);
+  --evidence: oklch(42% 0.065 220);
+  --evidence-subtle: oklch(95% 0.022 220);
+  --reaction-start: oklch(62% 0.190 255);
+  --reaction-end: oklch(52% 0.200 268);
 }

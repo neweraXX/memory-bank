@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const publicTokens = "canvas surface surface-subtle surface-strong on-strong on-strong-muted text text-secondary text-muted border border-strong brand brand-hover on-brand brand-subtle link focus chart-current chart-actual chart-planned chart-track danger danger-subtle warning warning-subtle success success-subtle".split(" ");
+export const publicTokens = "canvas surface surface-subtle surface-strong on-strong on-strong-muted text text-secondary text-muted border border-strong brand brand-hover on-brand brand-subtle link focus chart-current chart-actual chart-planned chart-track danger danger-subtle warning warning-subtle success success-subtle ai ai-subtle evidence evidence-subtle reaction-start reaction-end".split(" ");
 
 // Transparent/none and currentColor express absence/inheritance, not palette
 // choices. All absolute colours (including named CSS colours) are forbidden.
@@ -37,8 +37,8 @@ export function checkColors(root = ".") {
             if (!block) { errors.push(`${path}: missing Ink tokens`); continue; }
             const names = [...block[2].matchAll(/--([\w-]+)\s*:/g)].map(m => m[1]);
             const roles = names.filter(n => !n.startsWith("legacy-"));
-            if (roles.length !== 27 || publicTokens.some(t => !roles.includes(t))) errors.push(`${theme}: requires exactly 27 public roles`);
-            if (names.length !== 27) errors.push(`${theme}: private colours forbidden`);
+            if (roles.length !== 33 || publicTokens.some(t => !roles.includes(t))) errors.push(`${theme}: requires exactly 33 public roles`);
+            if (names.length !== 33) errors.push(`${theme}: private colours forbidden`);
             if (block[2].split(";").some(s => s.trim() && !/^\s*(?:--[\w-]+|color-scheme)\s*:/.test(s))) errors.push(`${theme}: non-token rule inside token block`);
           }
           if (blocks.length !== 1) errors.push(`${path}: expected the single Ink palette`);
@@ -55,5 +55,5 @@ export function checkColors(root = ".") {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const errors = checkColors();
   if (errors.length) { console.error(errors.join("\n")); process.exitCode = 1; }
-  else console.log("Colour contract passed: Ink, 27 roles; no absolute colours outside token block.");
+  else console.log("Colour contract passed: Ink, 33 roles; no absolute colours outside token block.");
 }

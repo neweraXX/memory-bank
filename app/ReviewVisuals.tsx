@@ -8,11 +8,12 @@ import { RequestLoader } from "./Interactions.tsx";
 
 export function ClientReply({ text }: { text: string }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState(text);
   const [status, setStatus] = useState("");
   async function copy() {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(draft);
       setStatus("Copied");
     } catch {
       field.current?.focus();
@@ -23,11 +24,17 @@ export function ClientReply({ text }: { text: string }) {
   return (
     <section className="client-reply card" aria-labelledby="reply-title">
       <div className="section-heading">
-        <h2 id="reply-title">Draft reply to the client</h2>
+        <h2 id="reply-title"><Icon name="note" className="section-icon" />Draft reply to the client</h2>
         <button className="chip" onClick={() => void copy()}>Copy</button>
       </div>
-      <p className="small muted">Draft only. Edit before sending.</p>
-      <textarea ref={field} aria-label="Draft reply to the client" value={text} readOnly rows={12} />
+      <p className="small muted">Draft only. You can edit it here, then copy it.</p>
+      <textarea
+        ref={field}
+        aria-label="Draft reply to the client"
+        value={draft}
+        onChange={(e) => { setDraft(e.target.value); setStatus(""); }}
+        rows={12}
+      />
       <p className="small muted" role="status">{status}</p>
     </section>
   );
@@ -193,7 +200,7 @@ export function ReuseDocuments({
 }) {
   return (
     <section className="reuse-section">
-      <h3>Work to review for reuse</h3>
+      <h3><Icon name="reuse" className="section-icon" />Work to review for reuse</h3>
       <p className="small muted">
         Descriptions from the notes. Files are not attached.
       </p>

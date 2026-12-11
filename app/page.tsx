@@ -13,5 +13,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   const { samples } = LIBRARY_DATA[libraryId];
   const profile = getProfile(samples[0].text, libraryId);
   const match = profile ? rank(profile.profile, samples[0].text, profile.vector, {}, 5, libraryId)[0] : undefined;
-  return <MemoryBank key={libraryId} libraryId={libraryId} cases={getCases(libraryId)} preview={match ? { caseId: match.caseId, current: profile?.profile.deadlineDays } : undefined} samples={samples.map(({ label, text }) => ({ label, text }))} />;
+  return <MemoryBank key={libraryId} libraryId={libraryId} cases={getCases(libraryId)} preview={match ? { caseId: match.caseId, current: profile?.profile.deadlineDays } : undefined} samples={samples.map(({ label, text, expectVerdict }) => ({ label, text, expectVerdict }))} />;
 }

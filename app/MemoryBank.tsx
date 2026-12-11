@@ -22,6 +22,25 @@ import {
   sameWorkHistory,
 } from "./presentation.ts";
 
+const SAMPLE_KIND: Record<string, { label: string; cls: string }> = {
+  "strong precedent": { label: "Close match", cls: "kind-close" },
+  "partial precedent": { label: "Partly similar", cls: "kind-partial" },
+  "no precedent": { label: "No similar case", cls: "kind-none" },
+};
+
+// Near-miss examples: they look close on purpose, so no outcome tag is promised.
+const TRICKY_EXAMPLES = new Set([
+  "Mobile sync with a different response",
+  "Similar totals, unrelated business decision",
+]);
+
+const VERDICT_ICON = {
+  "needs-checking": "info",
+  partial: "compare",
+  related: "case",
+  "no-match": "search",
+} as const;
+
 // Thumb icons (Lucide, ISC licence).
 const THUMB_UP_HAND =
   "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z";
@@ -49,7 +68,7 @@ export default function MemoryBank({
 }: {
   libraryId: LibraryId;
   cases: PastCase[];
-  samples: { label: string; text: string }[];
+  samples: { label: string; text: string; expectVerdict?: string }[];
   preview?: { caseId: string; current?: number };
 }) {
   const library = LIBRARIES[libraryId];
@@ -230,6 +249,15 @@ export default function MemoryBank({
     hasCase && result ? byId.get(result.matches[0]?.caseId) : undefined;
   const busy = loading || Object.values(pending).some(Boolean);
   const copy = result ? decisionCopy(result, closest) : null;
+  const verdictKind: keyof typeof VERDICT_ICON = !result
+    ? "related"
+    : result.briefing.verdict === "no precedent"
+      ? "no-match"
+      : result.briefing.verdict === "partial precedent"
+        ? "partial"
+        : copy?.tone === "medium"
+          ? "needs-checking"
+          : "related";
   // Merge exact repeated advice, retaining citations and attribution.
   const key = (value: string) =>
     value
@@ -299,7 +327,7 @@ export default function MemoryBank({
             <button
               key={String(value)}
               type="button"
-              className="vote-btn"
+              className={`vote-btn ${value ? "up" : "down"}`}
               aria-label={value ? "Useful" : "Not useful"}
               title={value ? "Useful" : "Not useful"}
               aria-pressed={votes[caseId] === value}
@@ -336,9 +364,10 @@ export default function MemoryBank({
     badge: string,
     note: ReactNode,
     tone = "neutral",
+    role: "request" | "past" | "checks" = "past",
   ) {
     return (
-      <article className="metric-card card">
+      <article className="metric-card card" data-role={role}>
         <div className="row spread">
           <p className="small muted">{label}</p>
           <span className={`badge ${tone}`}>{badge}</span>
@@ -377,8 +406,7 @@ export default function MemoryBank({
               }}
             >
               <div className="section-heading">
-                <h2>What do you need to do?</h2>
-                <Icon name="note" />
+                <h2><Icon name="note" className="section-icon request-icon" />What do you need to do?</h2>
               </div>
               <label htmlFor="request" className="input-label">
                 Describe the new request
@@ -394,15 +422,13 @@ export default function MemoryBank({
                 readOnly={loading}
                 maxLength={4000}
                 aria-describedby="request-hint request-limit"
-                placeholder={
-                  libraryId === "forms"
-                    ? "Our lawyer sent a new booklet halfway through the build. Can we still finish on Friday?"
-                    : samples[0]?.text
-                }
+                placeholder="Paste the client's request: what they need, how much data, and the deadline."
               />
               <div className="request-actions">
                 <span className="small muted" id="request-limit">
-                  15–4,000 characters
+                  {text.trim().length < 15
+                    ? "Type at least 15 characters, or try an example"
+                    : "15–4,000 characters"}
                 </span>
                 <button
                   type="submit"
@@ -447,6 +473,7 @@ export default function MemoryBank({
                     className={`sample-row ${i === 0 ? "featured card" : ""}`}
                     disabled={busy}
                     aria-label={s.label}
+                    aria-describedby={`sample-desc-${i}`}
                     onClick={() => {
                       setText(s.text);
                       void run(s.text);
@@ -460,8 +487,13 @@ export default function MemoryBank({
                     )}
                     <span className="sample-copy">
                       <strong>{s.label}</strong>
+                      {s.expectVerdict && !TRICKY_EXAMPLES.has(s.label) && SAMPLE_KIND[s.expectVerdict] && (
+                        <span className={`sample-kind ${SAMPLE_KIND[s.expectVerdict].cls}`}>
+                          {SAMPLE_KIND[s.expectVerdict].label}
+                        </span>
+                      )}
                       <span className="sample-description">
-                        {exampleDescription(libraryId, s.label, i)}
+                        <span id={`sample-desc-${i}`}>{exampleDescription(libraryId, s.label, i)}</span>
                       </span>
                     </span>
                     <Icon name="arrow" />
@@ -507,16 +539,24 @@ export default function MemoryBank({
               </button>
             </div>
           </div>
-          <header className={`decision ${copy.tone}`}>
+          <header className={`decision ${copy.tone}`} data-verdict={verdictKind}>
             <div>
               <span className={`badge ${copy.tone}`}>
-                <Icon name={copy.tone === "medium" ? "info" : "search"} />
+                <Icon name={VERDICT_ICON[verdictKind]} />
                 {copy.label}
               </span>
               <h1 ref={resultHeading} tabIndex={-1}>
                 {copy.title}
               </h1>
               <p className="decision-note">{copy.note}</p>
+              {closest && (
+                <p className="decision-summary">
+                  {result.profile.deadlineDays !== undefined
+                    ? `${result.profile.deadlineDays} working days available · `
+                    : ""}
+                  past case: {closest.actualDays} working days · {confirmations.length} checks
+                </p>
+              )}
             </div>
             {closest ? (
               <button
@@ -546,6 +586,8 @@ export default function MemoryBank({
                       result.profile.deadlineDays,
                       "This request",
                       "Working days stated in the request.",
+                      "neutral",
+                      "request",
                     )
                   : metric(
                       "Past job was planned for",
@@ -565,6 +607,7 @@ export default function MemoryBank({
                   "To confirm",
                   "Questions and next steps to review.",
                   "medium",
+                  "checks",
                 )}
               </section>
               <DaysChart
@@ -593,15 +636,18 @@ export default function MemoryBank({
                     aria-labelledby="confirm-title"
                   >
                     <div className="section-heading">
-                      <h2 id="confirm-title">Confirm before you start</h2>
+                      <h2 id="confirm-title"><Icon name="plan" className="section-icon" />Confirm before you start</h2>
                       <span className="badge neutral">
                         {confirmations.length} checks
                       </span>
                     </div>
                     {checkGroups()}
                   </section>
-                  <section className="confirm-section card" aria-labelledby="ai-questions-title">
-                    <h2 id="ai-questions-title">AI suggested questions (check before asking)</h2>
+                  <section className="confirm-section ai-section card" aria-labelledby="ai-questions-title">
+                    <div className="section-heading">
+                      <h2 id="ai-questions-title"><Icon name="note" className="section-icon" />AI suggested questions (check before asking)</h2>
+                      <span className="badge ai-badge">Written by AI</span>
+                    </div>
                     {result.suggestedQuestions.length ? (
                       <ul className="cited">
                         {result.suggestedQuestions.map((suggestion) => {
@@ -609,9 +655,9 @@ export default function MemoryBank({
                           const note = sourceCase?.timeline.find((entry) => entry.id === suggestion.noteId);
                           return note ? (
                             <li key={`${suggestion.noteId}-${suggestion.question}`}>
-                              <p>{suggestion.question}</p>
-                              <blockquote>
-                                <p className="small muted">{niceDate(note.date)} · {note.author}</p>
+                              <p className="ai-question">{suggestion.question}</p>
+                              <blockquote className="source-quote">
+                                <p className="small source-meta">Copied from the note · {niceDate(note.date)} · {note.author}</p>
                                 <p>{note.text}</p>
                               </blockquote>
                               <div className="source-links">{sourceButton(note.id)}</div>
@@ -624,7 +670,7 @@ export default function MemoryBank({
                   <ClientReply key={text} text={draftReply(result, closest, text)} />
                 </div>
                 <aside className="similarity-section card">
-                  <h2>Why this case looks similar</h2>
+                  <h2><Icon name="compare" className="section-icon" />Why this case looks similar</h2>
                   <p className="small muted">
                     {caseLabel(closest.id)} · {closest.title}
                   </p>
@@ -642,7 +688,7 @@ export default function MemoryBank({
                   )}
                   <OutcomeBadge c={closest} />
                   <section className="people-block">
-                    <h3>People who worked on it</h3>
+                    <h3><Icon name="people" className="section-icon" />People who worked on it</h3>
                     <ul>
                       {people.map((p) => (
                         <li key={p.name}>

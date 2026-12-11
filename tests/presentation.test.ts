@@ -25,7 +25,7 @@ const result = (verdict: AnalyzeResult["briefing"]["verdict"], days?: number) =>
     briefing: { verdict, differences: [] },
   }) as unknown as AnalyzeResult;
 
-test("production uses the single Ink palette and approved 27 role values", () => {
+test("production uses the single Ink palette and approved 33 role values", () => {
   assert.deepEqual(checkColors(), []);
   const reference = readFileSync("tests/fixtures/ink-tokens.css", "utf8").match(
     /:root\[data-theme="ink"\] \{([\s\S]*?)\}/,

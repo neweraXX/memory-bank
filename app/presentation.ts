@@ -102,5 +102,21 @@ export function exampleDescription(
         "Check what carries over to a different form.",
         "Explore a request outside this library.",
       ][index] || "Review the related case notes."
-    : "Review the match, differences and source notes.";
+    : libraryId === "it"
+      ? [
+          "",
+          "Check the access deadline and approvals.",
+          "A past slowdown, with source notes.",
+          "Legal is still editing the documents.",
+          "Check which parts carry over.",
+          "The app asks you to clarify instead of guessing.",
+        ][index] || "Review the match and source notes."
+      : [
+          "",
+          "Check the role mapping first.",
+          "",
+          "Same symptom, but the earlier fix did not hold.",
+          "",
+          "Outside L1 work: the app asks you to clarify.",
+        ][index] || "Review the match and source notes.";
 }
