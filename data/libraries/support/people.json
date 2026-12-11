@@ -23,5 +23,25 @@
     "name": "Miri Solen",
     "role": "Application specialist",
     "status": "active"
+  },
+  "Luma Etrin": {
+    "name": "Luma Etrin",
+    "role": "Report and master data owner",
+    "status": "active"
+  },
+  "Evin Nalore": {
+    "name": "Evin Nalore",
+    "role": "Identity and device service owner",
+    "status": "active"
+  },
+  "Reni Uval": {
+    "name": "Reni Uval",
+    "role": "Technical service owner",
+    "status": "active"
+  },
+  "Jori Velun": {
+    "name": "Jori Velun",
+    "role": "Business operations approver",
+    "status": "active"
   }
 }

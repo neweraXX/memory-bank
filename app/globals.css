@@ -435,3 +435,11 @@ tr:last-child td, tr:last-child th { border-bottom: 0; }
 .request-panel > .section-heading h2 { display: flex; align-items: center; }
 .team-link.selected { background: var(--brand-subtle); border-color: color-mix(in oklab, var(--brand) 30%, var(--surface)); box-shadow: inset 3px 0 0 var(--brand); }
 .page-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--brand); }
+
+/* Client request shown in full at the top of the result (11/12). */
+.request-summary { align-items: flex-start; }
+.request-quote { flex: 1; min-width: 0; margin: 0; padding: 16px 20px; border: 1px solid var(--border); border-left: 4px solid var(--brand); border-radius: 12px; background: var(--surface-subtle); }
+.request-quote figcaption { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--link); margin-bottom: 6px; }
+.request-quote figcaption .icon { width: 16px; height: 16px; }
+.request-quote blockquote { margin: 0; font-size: 17px; line-height: 26px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.5em; overflow: auto; }
+@media (max-width: 600px) { .request-summary { flex-direction: column; } .request-quote blockquote { font-size: 16px; line-height: 24px; max-height: 14em; } }

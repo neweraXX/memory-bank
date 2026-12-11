@@ -113,10 +113,10 @@ export function exampleDescription(
         ][index] || "Review the match and source notes."
       : [
           "",
-          "Check the role mapping first.",
-          "",
-          "Same symptom, but the earlier fix did not hold.",
-          "",
+          "Check how sign-in approval moves to the new phone.",
+          "Check the price effective date first.",
+          "Check the app version on the field phones first.",
+          "Close match: check the saved report filter first.",
           "Outside L1 work: the app asks you to clarify.",
         ][index] || "Review the match and source notes.";
 }

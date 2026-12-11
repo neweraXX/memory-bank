@@ -29,10 +29,7 @@ const SAMPLE_KIND: Record<string, { label: string; cls: string }> = {
 };
 
 // Near-miss examples: they look close on purpose, so no outcome tag is promised.
-const TRICKY_EXAMPLES = new Set([
-  "Mobile sync with a different response",
-  "Similar totals, unrelated business decision",
-]);
+const TRICKY_EXAMPLES = new Set<string>([]);
 
 const VERDICT_ICON = {
   "needs-checking": "info",
@@ -514,14 +511,13 @@ export default function MemoryBank({
       {result && b && copy && (
         <div className="results" ref={resultRef}>
           <div className="request-summary">
-            <details>
-              <summary>
+            <figure className="request-quote">
+              <figcaption>
                 <Icon name="note" />
-                <span>{text}</span>
-                <span className="small muted">Original request</span>
-              </summary>
-              <p>{text}</p>
-            </details>
+                Client request
+              </figcaption>
+              <blockquote>{text}</blockquote>
+            </figure>
             <div className="row">
               <button
                 className="chip"

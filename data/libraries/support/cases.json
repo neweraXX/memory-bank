@@ -1,857 +1,881 @@
 [
   {
     "id": "SUP-101",
-    "title": "Order queue stalled after an interface route expired",
+    "title": "Accepted orders stalled between capture and dispatch",
     "type": "Order sync & interfaces",
     "client": {
       "name": "Velrune Goods",
       "segment": "Mid-market",
       "industry": "Wholesale"
     },
-    "request": "Since 08:10, 84 accepted orders in Ordelin have not reached dispatch in Relaymere. The receiving desk says the interface is green. Please get them through before tomorrow afternoon; do not ask staff to re-enter them.",
+    "request": "The order screen says 67 orders were sent this morning, but the dispatch desk cannot find them. Please recover them before tomorrow's 15:00 loading cut-off and tell us whether anyone needs to enter them again.",
     "attributes": {
       "systems": [
         "Ordelin",
-        "Relaymere"
+        "Relaymere",
+        "Ledgernest"
       ],
-      "volume": 84,
+      "volume": 67,
       "volumeUnit": "orders",
       "deadlineDays": 2,
       "tags": [
-        "order sync",
-        "interface queue",
-        "expired route",
-        "replay",
-        "duplicate check"
+        "missing orders",
+        "integration queue",
+        "destination reconciliation",
+        "controlled replay"
       ]
     },
     "owner": "Vela Orin",
     "team": [
-      "Miri Solen"
+      "Tavi Neral",
+      "Reni Uval",
+      "Jori Velun"
     ],
-    "opened": "2026-01-05",
-    "closed": "2026-01-06",
+    "opened": "2026-01-12",
+    "closed": "2026-01-13",
     "estimateDays": 2,
     "actualDays": 2,
     "outcome": "On time",
     "timeline": [
       {
-        "date": "2026-01-05",
+        "date": "2026-01-12",
         "source": "ticket",
         "author": "Vela Orin",
-        "text": "Intake lists 84 order ids between 08:10 and 09:05. The status tile is green but shows yesterday’s refresh time. Dispatch needs the list by tomorrow at 15:00."
+        "text": "At 09:20, agreed a list of 67 accepted orders with dispatch. The larger screen count includes drafts; asked staff to retain the original orders while their destination status is checked."
       },
       {
-        "date": "2026-01-05",
+        "date": "2026-01-12",
+        "source": "note",
+        "author": "Tavi Neral",
+        "text": "Read-only tracking shows all 67 orders reached Relaymere. No matching destination records or customer credit holds appear in the authorised exports; the blockage is beyond capture."
+      },
+      {
+        "date": "2026-01-12",
+        "source": "chat",
+        "author": "Vela Orin",
+        "text": "The green service tile was refreshed before the incident. Current message history shows repeated receiver failures on the dispatch connector; device resets would not move these messages."
+      },
+      {
+        "date": "2026-01-12",
         "source": "email",
-        "author": "Miri Solen",
-        "text": "Dispatch reports 87 missing orders. Three are drafts, so the accepted-order backlog remains 84; attach the agreed list rather than using the screen count."
+        "author": "Reni Uval",
+        "text": "Confirmed the receiver fault. Jori Velun approved the business impact and 13:00 maintenance window; I approved the technical change and scoped replay under the service change record."
       },
       {
-        "date": "2026-01-05",
-        "source": "chat",
-        "author": "Vela Orin",
-        "text": "Read-only checks show messages waiting on route R-7. The receiver is reachable; the route authorisation expired overnight. No orders have been resent."
-      },
-      {
-        "date": "2026-01-05",
-        "source": "note",
-        "author": "Miri Solen",
-        "text": "The application owner renewed the route under an approved change. L1 compared destination ids for a five-order trial; one already existed and was excluded from replay."
-      },
-      {
-        "date": "2026-01-05",
-        "source": "chat",
-        "author": "Vela Orin",
-        "text": "Approved replay used the remaining ids in small batches. The desk initially saw only 62 because its saved view hid held orders; the unfiltered export reconciles all 84."
-      },
-      {
-        "date": "2026-01-06",
+        "date": "2026-01-13",
         "source": "note",
         "author": "Vela Orin",
-        "text": "Dispatch confirmed all 84 accepted orders accounted for by 14:20 on day 2, with no duplicates. Closed within two working days; record refresh time and destination checks in the handoff."
+        "text": "At 14:20, observed the integration team's controlled replay. Reconciled source references, destination references and order amounts for all 67 orders; no duplicate destination references were found."
+      },
+      {
+        "date": "2026-01-13",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 14:35, dispatch confirmed all 67 orders were available before tomorrow's 15:00 loading cut-off and accepted closure on day two. Reopen with the original references if any order arrives twice."
       }
     ],
-    "resolution": "The owner renewed the expired route; approved replay and destination reconciliation restored dispatch within two working days.",
+    "resolution": "The integration team restored the receiver and replayed the reconciled backlog under an approved technical change. Dispatch verified all 67 orders before the stated 15:00 loading cut-off.",
     "lessons": [
-      "A green tile can be stale; capture its refresh time.",
-      "Agree the accepted-order ids and exclude destination duplicates before an authorised replay."
+      "Locate the last confirmed processing stage before choosing an escalation team.",
+      "A service tile needs a current timestamp; its colour does not establish delivery.",
+      "Record business approval separately from technical approval before replaying orders."
     ],
     "artifacts": [
       {
-        "name": "Order queue reconciliation sheet",
+        "name": "Accepted-order reconciliation checklist",
         "kind": "checklist",
-        "summary": "A green tile can be stale; capture its refresh time. Agree the accepted-order ids and exclude destination duplicates before an authorised replay."
+        "summary": "Records the agreed order population, last confirmed stage, destination duplicate checks, business and technical approvals, and dispatch acceptance."
       }
     ]
   },
   {
     "id": "SUP-102",
-    "title": "Order interface backlog hid uncertain acknowledgements",
+    "title": "A date format rejected a morning order batch",
     "type": "Order sync & interfaces",
     "client": {
       "name": "Drelvane Supply",
       "segment": "Enterprise",
       "industry": "Distribution"
     },
-    "request": "Our order interface has stopped updating dispatch again. There are about 210 orders pending in Ordelin and the Relaymere queue is growing. Can L1 clear it within two working days like last time?",
+    "request": "The dispatch system rejected 38 orders this morning and says their delivery dates are invalid. The order team entered the dates from the calendar as usual. Can we get them accepted before today's 11:30 loading decision?",
     "attributes": {
       "systems": [
         "Ordelin",
         "Relaymere"
       ],
-      "volume": 210,
+      "volume": 38,
       "volumeUnit": "orders",
-      "deadlineDays": 2,
+      "deadlineDays": 1,
       "tags": [
-        "order sync",
-        "interface queue",
-        "acknowledgement",
-        "duplicate risk",
-        "escalation"
+        "date format",
+        "batch rejection",
+        "order validation",
+        "controlled resubmission"
       ]
     },
     "owner": "Sela Venn",
     "team": [
       "Tavi Neral",
-      "Oren Talvi"
+      "Reni Uval",
+      "Jori Velun"
     ],
-    "opened": "2026-02-05",
-    "closed": "2026-02-07",
-    "estimateDays": 2,
-    "actualDays": 3,
+    "opened": "2026-02-09",
+    "closed": "2026-02-10",
+    "estimateDays": 1,
+    "actualDays": 2,
     "outcome": "Escalated",
     "timeline": [
       {
-        "date": "2026-02-05",
+        "date": "2026-02-09",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "210 accepted order ids appear pending. The desk wants a full resend, but 17 are already visible at the destination without acknowledgements in the source."
+        "text": "At 08:15, recorded 38 rejected order references and the dispatch desk's 11:30 loading decision. Asked the team not to re-enter or resubmit while the receiver's validation report is reviewed."
       },
       {
-        "date": "2026-02-05",
-        "source": "chat",
+        "date": "2026-02-09",
+        "source": "note",
         "author": "Tavi Neral",
-        "text": "The route is valid and the receiver responds. Reusing an expired-route procedure would not explain the missing acknowledgements. Freeze bulk replay pending reconciliation."
+        "text": "Read-only validation output shows the orders were received but rejected on the delivery-date field. The export uses day-month-year text while the receiver reports expecting year-month-day."
       },
       {
-        "date": "2026-02-05",
-        "source": "email",
-        "author": "Oren Talvi",
-        "text": "Dispatch says only 193 are missing. This agrees with 17 visible destination ids; two teams had been quoting different definitions of pending."
-      },
-      {
-        "date": "2026-02-06",
-        "source": "note",
-        "author": "Sela Venn",
-        "text": "A read-only trace of five ids finds repeated acknowledgement timeouts. The runbook permits collecting traces but does not authorise resetting the receiver sequence."
-      },
-      {
-        "date": "2026-02-06",
+        "date": "2026-02-09",
         "source": "chat",
-        "author": "Oren Talvi",
-        "text": "Day 2: a receiver restart is proposed but not approved; operations cannot pause picking before cutoff. Supplied timestamps, ids and destination counts to the specialist queue."
+        "author": "Sela Venn",
+        "text": "A comparison with yesterday's accepted sample confirms a different date representation in today's file. This identifies a format mismatch but does not establish which component changed it."
       },
       {
-        "date": "2026-02-07",
+        "date": "2026-02-09",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 10:40, the 11:30 loading decision was at risk. Jori approved holding affected orders from dispatch; Reni Uval, as technical service owner, accepted the open integration investigation."
+      },
+      {
+        "date": "2026-02-09",
         "source": "note",
         "author": "Sela Venn",
-        "text": "Day 3: specialist accepted ownership with 193 orders still unreconciled. L1 closed its handoff as Escalated; restoration and a safe replay remain unconfirmed."
+        "text": "Raised tracking reference MBK-INT-204 with Reni Uval and attached the rejected field samples and accepted comparison. The main incident remains open; no corrected batch has been approved or sent."
+      },
+      {
+        "date": "2026-02-10",
+        "source": "email",
+        "author": "Tavi Neral",
+        "text": "At 09:00, Reni confirmed the interface team still owns MBK-INT-204 and will update by 12:00. L1 closed its intake record at handoff; order acceptance and recovery remain unverified."
       }
     ],
-    "resolution": "Bulk replay was withheld to avoid duplicates. L1 transferred an evidence pack to the interface specialist; restoration was not confirmed.",
+    "resolution": "L1 isolated a delivery-date format rejection and handed the open incident to the integration service owner under MBK-INT-204. No corrected resubmission or dispatch recovery is claimed.",
     "lessons": [
-      "A source pending flag is not proof an order is absent at the destination.",
-      "Do not treat the same queue symptom as proof of an expired route."
+      "A receiver rejection can occur after a message has arrived; capture the rejected field and response.",
+      "A format mismatch does not establish which component introduced the change.",
+      "At handoff, record the open incident reference, accountable owner, business deadline and next update time."
     ],
     "artifacts": [
       {
-        "name": "Uncertain acknowledgement handoff",
+        "name": "Rejected-order handoff checklist",
         "kind": "checklist",
-        "summary": "A source pending flag is not proof an order is absent at the destination. Do not treat the same queue symptom as proof of an expired route."
+        "summary": "Records order references, rejected fields, accepted comparison, business hold approval, incident owner and next update time."
       }
     ]
   },
   {
     "id": "SUP-103",
-    "title": "New starters could sign in but received the wrong access group",
+    "title": "Replacement phones blocked distributor sign-in",
     "type": "Login & access",
     "client": {
-      "name": "Mavrel Services",
+      "name": "Neravelle Trading",
       "segment": "Mid-market",
-      "industry": "Business services"
+      "industry": "Distribution"
     },
-    "request": "Twelve new starters cannot log in to Avelune Desk for tomorrow’s rota. Some say invalid login, others say access denied. They should have the scheduling role through Gatewill. Can this be sorted today?",
+    "request": "Eleven depot staff have replacement phones and cannot get past the sign-in approval screen. Their passwords still work. We need access back before tomorrow's 10:00 stock check.",
     "attributes": {
       "systems": [
-        "Avelune Desk",
-        "Gatewill"
+        "Gatewill",
+        "Ledgernest"
       ],
-      "volume": 12,
+      "volume": 11,
       "volumeUnit": "users",
-      "deadlineDays": 1,
+      "deadlineDays": 2,
       "tags": [
-        "login",
-        "access denied",
-        "group mapping",
-        "new starters",
-        "approval"
+        "replacement phone",
+        "second factor",
+        "identity verification",
+        "account scope"
       ]
     },
     "owner": "Vela Orin",
     "team": [
-      "Miri Solen"
+      "Evin Nalore",
+      "Jori Velun"
     ],
-    "opened": "2026-03-05",
-    "closed": "2026-03-05",
-    "estimateDays": 1,
-    "actualDays": 1,
+    "opened": "2026-03-02",
+    "closed": "2026-03-03",
+    "estimateDays": 2,
+    "actualDays": 2,
     "outcome": "On time",
     "timeline": [
       {
-        "date": "2026-03-05",
+        "date": "2026-03-02",
         "source": "ticket",
         "author": "Vela Orin",
-        "text": "Collected error text from three users. Authentication succeeds and then the application says no scheduling role. The ticket’s invalid-login label was copied from an older incident."
+        "text": "At 08:30, all eleven users reached the second-factor prompt after password acceptance. Recorded replacement-phone dates and account aliases without collecting passwords or approval codes."
       },
       {
-        "date": "2026-03-05",
+        "date": "2026-03-02",
+        "source": "note",
+        "author": "Vela Orin",
+        "text": "Read-only identity records show the old phone registrations remain active. Matched each account to the approved depot roster; a password reset would leave this second-factor dependency unresolved."
+      },
+      {
+        "date": "2026-03-02",
         "source": "email",
-        "author": "Miri Solen",
-        "text": "HR’s list has 13 names, but one starts next month. Confirmed the 12 current starters and their approved scheduling-only access with the manager."
+        "author": "Jori Velun",
+        "text": "At 10:15, Jori confirmed the eleven account holders through the established identity-check process and approved recovery for their existing roles. No login-address or access-level change was requested."
       },
       {
-        "date": "2026-03-05",
+        "date": "2026-03-02",
         "source": "note",
-        "author": "Vela Orin",
-        "text": "Read-only comparison shows an intake group mapped to the archive role. Existing schedulers use a different approved group; no password resets were requested."
+        "author": "Evin Nalore",
+        "text": "The identity service team accepted the verified recovery list and retired the old registrations through its authorised process. L1 has no permission to reset second-factor enrolment directly."
       },
       {
-        "date": "2026-03-05",
-        "source": "chat",
-        "author": "Miri Solen",
-        "text": "Access owner approved correction of the intake mapping. L1 did not grant a broad role as a shortcut; the owner applied the change."
-      },
-      {
-        "date": "2026-03-05",
+        "date": "2026-03-03",
         "source": "chat",
         "author": "Vela Orin",
-        "text": "Two trial users refreshed their sessions. Scheduling opened and the archive area stayed hidden. One trial initially reused an old browser tab and needed a fresh session."
+        "text": "At 09:10, users completed enrolment privately on their replacement phones. Checked successful entry to the expected depot and existing role with each user; one initially selected the wrong depot."
       },
       {
-        "date": "2026-03-05",
-        "source": "note",
-        "author": "Vela Orin",
-        "text": "All 12 confirmed scheduling access before 16:30; owner export matched the approved list. Closed the same working day with the mapping change reference."
+        "date": "2026-03-03",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 09:25, all eleven users confirmed access ahead of tomorrow's 10:00 stock check. Closed after both successful sign-in and correct depot scope were verified."
       }
     ],
-    "resolution": "The access owner corrected a group mapping after approval. All 12 starters confirmed the intended role the same day.",
+    "resolution": "After identity verification and business approval, the authorised identity team replaced the second-factor registrations. L1 verified all eleven users could enter the correct depot before the stock check.",
     "lessons": [
-      "Capture the exact error and distinguish sign-in failure from missing application permission.",
-      "Confirm the approved population and test both allowed and restricted areas."
+      "Separate password failure, unavailable second factor and incorrect account scope.",
+      "Changing a login address does not replace second-factor recovery.",
+      "Record the business deadline and confirmation time when tracking access restoration."
     ],
     "artifacts": [
       {
-        "name": "Login and role triage checklist",
+        "name": "Verified account recovery checklist",
         "kind": "checklist",
-        "summary": "Capture the exact error and distinguish sign-in failure from missing application permission. Confirm the approved population and test both allowed and restricted areas."
+        "summary": "Tracks identity verification, recovery approval, authorised enrolment replacement and confirmation of existing depot access without storing authentication secrets."
       }
     ]
   },
   {
     "id": "SUP-104",
-    "title": "Access repair stopped when a contractor request was withdrawn",
+    "title": "Staff signed into the wrong saved workspace",
     "type": "Login & access",
     "client": {
-      "name": "Norvella Works",
-      "segment": "Enterprise",
-      "industry": "Facilities"
+      "name": "Talverin Merchants",
+      "segment": "Mid-market",
+      "industry": "Wholesale"
     },
-    "request": "Seven temporary planners cannot get into Avelune Desk. Gatewill sign-in seems fine but they have no rota access. Please copy a permanent planner’s permissions before the next shift.",
+    "request": "Three staff can sign in, but their shop list looks empty after they return from leave. They used to cover a different branch. Can you get the usual shops back before today's 14:00 visits?",
     "attributes": {
       "systems": [
-        "Avelune Desk",
-        "Gatewill"
+        "Gatewill",
+        "Roamvelle"
       ],
-      "volume": 7,
+      "volume": 3,
       "volumeUnit": "users",
-      "deadlineDays": 2,
+      "deadlineDays": 1,
       "tags": [
-        "login",
-        "access denied",
-        "contractors",
-        "approval",
-        "cancelled"
+        "workspace selection",
+        "saved account scope",
+        "branch access",
+        "user confirmation"
       ]
     },
     "owner": "Sela Venn",
     "team": [
-      "Oren Talvi"
+      "Evin Nalore",
+      "Jori Velun"
     ],
-    "opened": "2026-04-05",
-    "closed": "2026-04-05",
-    "estimateDays": 2,
-    "actualDays": 1,
+    "opened": "2026-03-16",
+    "closed": "2026-03-17",
+    "estimateDays": 1,
+    "actualDays": 2,
     "outcome": "Cancelled",
     "timeline": [
       {
-        "date": "2026-04-05",
+        "date": "2026-03-16",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "Seven named temporary accounts authenticate but show access denied. Request asks for a copied role; no approver or end date is attached."
+        "text": "At 08:40, confirmed sign-in completes and the three users see an empty list under the remembered branch workspace. Other approved workspaces remain available in the selector."
       },
       {
-        "date": "2026-04-05",
+        "date": "2026-03-16",
+        "source": "note",
+        "author": "Evin Nalore",
+        "text": "Read-only access records show each user still has the expected role for the current branch. The active session points to the previously selected branch workspace."
+      },
+      {
+        "date": "2026-03-16",
         "source": "chat",
-        "author": "Oren Talvi",
-        "text": "The existing planner role also exposes pay-rate exports. It is broader than the scheduling-only work described; copying it is not an approved L1 action."
-      },
-      {
-        "date": "2026-04-05",
-        "source": "email",
         "author": "Sela Venn",
-        "text": "Requested a sponsor, approved scope and expiry date. The shift lead thought an agency email counted as approval, but the access owner has not approved it."
+        "text": "One user selected the current branch from the workspace menu and saw the expected shops. The other two had not yet confirmed their branch assignment, so L1 did not change account access."
       },
       {
-        "date": "2026-04-05",
+        "date": "2026-03-16",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 11:30, Jori asked the branch manager to verify the three staff assignments before the 14:00 visits. The menu selection is a user action; any assignment change needs separate business approval."
+      },
+      {
+        "date": "2026-03-17",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 09:00, the branch manager confirmed the staff had moved to a new coverage roster and withdrew the request to restore the old shops. No account or customer scope change was authorised."
+      },
+      {
+        "date": "2026-03-17",
         "source": "note",
         "author": "Sela Venn",
-        "text": "Read-only check found two accounts in a disabled temporary group and five without any application group. No group membership was changed."
-      },
-      {
-        "date": "2026-04-05",
-        "source": "email",
-        "author": "Oren Talvi",
-        "text": "Sponsor withdrew the placement and asked for the access request to stop. Security owner separately acknowledged the account closure list."
-      },
-      {
-        "date": "2026-04-05",
-        "source": "note",
-        "author": "Sela Venn",
-        "text": "Cancelled on day 1 with sponsor confirmation. No access was restored and no role copied; account closure is owned by the access team, not verified by this ticket."
+        "text": "Closed Cancelled at 09:20 after Jori confirmed the withdrawal. The previous workspace issue is no longer required for the new roster; restoration of the old shop list is not claimed."
       }
     ],
-    "resolution": "The sponsor withdrew the work before authorisation. No permissions were changed; the request was cancelled.",
+    "resolution": "The branch manager confirmed the staff had moved to a new roster and withdrew the request. L1 cancelled the restoration work without changing user access or shop assignments.",
     "lessons": [
-      "Successful sign-in does not authorise application access.",
-      "Document withdrawal explicitly; cancellation is not evidence of successful restoration."
+      "A successful sign-in can still open the wrong workspace or branch.",
+      "Verify the selected workspace separately from the user's approved role.",
+      "Do not change assignments until the business owner confirms the intended scope."
     ],
     "artifacts": [
       {
-        "name": "Temporary access approval record",
+        "name": "Workspace selection checklist",
         "kind": "checklist",
-        "summary": "Successful sign-in does not authorise application access. Document withdrawal explicitly; cancellation is not evidence of successful restoration."
+        "summary": "Records the selected workspace, visible assignments, business confirmation and any explicit withdrawal of a former scope."
       }
     ]
   },
   {
     "id": "SUP-105",
-    "title": "Daily report totals diverged after a catalogue import",
+    "title": "Approved prices were not yet effective",
     "type": "Reports & master data",
     "client": {
-      "name": "Thervali Stores",
-      "segment": "Mid-market",
-      "industry": "Retail operations"
+      "name": "Olverune Distribution",
+      "segment": "Enterprise",
+      "industry": "Distribution"
     },
-    "request": "Yesterday’s Ledgernest report is 36 rows short against the Listara catalogue export after our category import. The regional totals disagree even with the same date filter. We need an agreed report within two working days.",
+    "request": "Our refreshed phones show the old prices for 126 shops even though the new price list was approved. The new prices are needed for tomorrow's 09:00 order window. Please check whether something failed.",
     "attributes": {
       "systems": [
-        "Ledgernest",
-        "Listara"
+        "Listara",
+        "Roamvelle"
       ],
-      "volume": 36,
+      "volume": 126,
       "volumeUnit": "rows",
       "deadlineDays": 2,
       "tags": [
-        "report mismatch",
-        "catalogue import",
-        "category mapping",
-        "reconciliation"
+        "price effective date",
+        "approved catalogue",
+        "future-dated prices",
+        "read-only verification"
       ]
     },
-    "owner": "Tavi Neral",
+    "owner": "Miri Solen",
     "team": [
-      "Sela Venn"
+      "Luma Etrin",
+      "Jori Velun"
     ],
-    "opened": "2026-05-05",
-    "closed": "2026-05-06",
+    "opened": "2026-04-13",
+    "closed": "2026-04-14",
     "estimateDays": 2,
     "actualDays": 2,
-    "outcome": "On time",
+    "outcome": "Late",
     "timeline": [
       {
-        "date": "2026-05-05",
+        "date": "2026-04-13",
         "source": "ticket",
-        "author": "Tavi Neral",
-        "text": "Saved both exports with the same date window and refresh time. The difference is 36 lines, not 36 missing transactions; all transaction ids exist."
+        "author": "Miri Solen",
+        "text": "At 08:10, agreed that 126 shops still display the current price list. The business requested new prices for tomorrow's 09:00 order window; no order was reported with an incorrect charge."
       },
       {
-        "date": "2026-05-05",
-        "source": "email",
-        "author": "Sela Venn",
-        "text": "Finance initially compared a rounded summary to detailed lines. Re-running both at line level still leaves 36 rows in an unassigned category."
-      },
-      {
-        "date": "2026-05-05",
+        "date": "2026-04-13",
         "source": "note",
-        "author": "Tavi Neral",
-        "text": "The supplied import used category code C-04 with a trailing space. Read-only mapping lookup shows those rows excluded from the regional grouping, not deleted."
+        "author": "Luma Etrin",
+        "text": "Read-only catalogue records show the approved price rows are present with an effective date of 2026-04-15. The current date is 2026-04-13, so the phones are displaying the presently valid list."
       },
       {
-        "date": "2026-05-05",
-        "source": "chat",
-        "author": "Sela Venn",
-        "text": "Data owner approved a corrected file for the 36 mappings. L1 checked counts and preview results; the owner applied the import under a change reference."
-      },
-      {
-        "date": "2026-05-05",
+        "date": "2026-04-13",
         "source": "email",
-        "author": "Tavi Neral",
-        "text": "The first report rerun used a saved snapshot. After the scheduled refresh, regional totals and the detailed export reconcile; preserve both timestamps."
+        "author": "Jori Velun",
+        "text": "At 10:20, Jori confirmed the 2026-04-15 effective date was intentional and that customers must continue to receive current prices through the prior business day."
       },
       {
-        "date": "2026-05-06",
+        "date": "2026-04-14",
         "source": "note",
-        "author": "Tavi Neral",
-        "text": "Finance signed off the 36 corrected mappings and unchanged transaction total on day 2. Closed on time; no transaction amounts were edited."
+        "author": "Miri Solen",
+        "text": "The requested 09:00 order window on 2026-04-14 occurs before the approved effective date. L1 advised the order team of the date and did not edit prices or ask users to bypass validation."
+      },
+      {
+        "date": "2026-04-14",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 16:00, the commercial owner approved keeping the existing effective date. The original requested deadline was missed because the requested prices were not yet authorised for use."
+      },
+      {
+        "date": "2026-04-14",
+        "source": "note",
+        "author": "Miri Solen",
+        "text": "Closed Late after the business confirmed the planned date. The price list was not forced early; L1 will verify the new list after 2026-04-15 before confirming downstream availability."
       }
     ],
-    "resolution": "The data owner corrected category mappings and refreshed the report; detailed and regional totals reconciled within two days.",
+    "resolution": "The approved list was present with a future effective date. The business retained that date, so the requested order window preceded authorisation; L1 did not change prices or claim the new list was available.",
     "lessons": [
-      "Reconcile ids and grouping before declaring data loss.",
-      "Record report refresh times and validate a corrected import preview."
+      "An approved record can remain unavailable until its effective date.",
+      "Compare business deadlines with the approved start date before escalating a missing price.",
+      "Do not make future-dated commercial values active without business approval."
     ],
     "artifacts": [
       {
-        "name": "Report and catalogue reconciliation sheet",
+        "name": "Price effective-date checklist",
         "kind": "checklist",
-        "summary": "Reconcile ids and grouping before declaring data loss. Record report refresh times and validate a corrected import preview."
+        "summary": "Compares approved price rows, effective dates, requested order windows and business confirmation before any availability claim."
       }
     ]
   },
   {
     "id": "SUP-106",
-    "title": "Report reconciliation delayed by competing catalogue versions",
+    "title": "A saved report filter hid completed work",
     "type": "Reports & master data",
     "client": {
-      "name": "Pelvori Trading",
+      "name": "Kelvarune Field Services",
       "segment": "Enterprise",
-      "industry": "Wholesale"
+      "industry": "Field services"
     },
-    "request": "After the Listara catalogue update, the Ledgernest branch report puts 52 rows under the wrong region. Please fix the categories and give us a reconciled report in two working days.",
+    "request": "The supervisor report is missing today's completed visits for 58 people. Staff say they submitted everything before 16:00, but the report only shows a handful. We need the correct list before tomorrow's 09:00 review.",
     "attributes": {
       "systems": [
-        "Ledgernest",
-        "Listara"
+        "Flowmere",
+        "Ordelin"
       ],
-      "volume": 52,
+      "volume": 58,
       "volumeUnit": "rows",
       "deadlineDays": 2,
       "tags": [
-        "report mismatch",
-        "catalogue import",
-        "version conflict",
-        "approval delay"
+        "saved report filter",
+        "hidden records",
+        "read-only comparison",
+        "report owner escalation"
       ]
     },
-    "owner": "Miri Solen",
+    "owner": "Tavi Neral",
     "team": [
-      "Sela Venn"
+      "Sela Venn",
+      "Luma Etrin",
+      "Jori Velun"
     ],
-    "opened": "2026-06-05",
-    "closed": "2026-06-08",
+    "opened": "2026-05-11",
+    "closed": "2026-05-12",
     "estimateDays": 2,
-    "actualDays": 4,
-    "outcome": "Late",
+    "actualDays": 2,
+    "outcome": "Escalated",
     "timeline": [
       {
-        "date": "2026-06-05",
+        "date": "2026-05-11",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "Captured 52 affected row ids and a report snapshot. The importer says the update was final, but the attachment is named final-2 and has no approval reference."
+        "text": "At 15:45, recorded the report name, selected date range and 58 expected visit references. The supervisor's current view contains only nine rows and is needed for tomorrow's 09:00 review."
       },
       {
-        "date": "2026-06-05",
-        "source": "email",
-        "author": "Miri Solen",
-        "text": "Two owners supplied different mapping files: branch leads approved the first, while finance used the second. Neither agrees which regional classification applies to 11 rows."
-      },
-      {
-        "date": "2026-06-06",
+        "date": "2026-05-11",
         "source": "note",
-        "author": "Sela Venn",
-        "text": "Read-only checks confirm transaction totals unchanged. The grouping differs; L1 cannot choose a business classification or edit amounts to make the totals match."
+        "author": "Tavi Neral",
+        "text": "The report owner provided a read-only source export for reconciliation; it contains all 58 completed visits. The report definition includes a saved status filter for 'Reviewed'; today's records are still marked 'Submitted'."
       },
       {
-        "date": "2026-06-06",
+        "date": "2026-05-11",
         "source": "chat",
-        "author": "Miri Solen",
-        "text": "Day 2 cutoff passed without a signed mapping. Kept the previous report with a discrepancy note; the requester agreed it was provisional, not reconciled."
-      },
-      {
-        "date": "2026-06-07",
-        "source": "email",
         "author": "Sela Venn",
-        "text": "Day 3: finance and branch owner approved one version for all 52 rows. Data owner imported it; the evening refresh missed its slot and the next refresh was scheduled for day 4."
+        "text": "Removing the status condition in a private preview displays all 58 records. L1 did not save or publish that preview because the supervisor relies on the shared report definition."
       },
       {
-        "date": "2026-06-08",
+        "date": "2026-05-11",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 16:30, Jori approved using the source export for tomorrow's review. The report owner's approval is still required before changing the shared filter or its default status."
+      },
+      {
+        "date": "2026-05-12",
         "source": "note",
-        "author": "Miri Solen",
-        "text": "Day 4: reconciled all 52 row classifications and obtained finance acceptance. Closed Late, two working days after the requested window; retained both rejected mappings."
+        "author": "Sela Venn",
+        "text": "Raised open tracking reference MBK-RPT-318 with report owner Luma Etrin and attached the preview comparison. The shared report remains unchanged while the owner reviews the intended status filter."
+      },
+      {
+        "date": "2026-05-12",
+        "source": "email",
+        "author": "Tavi Neral",
+        "text": "At 08:30, Luma confirmed MBK-RPT-318 remains open and will update by 11:00. Jori accepted the source export for the review; the shared report correction remains unverified."
       }
     ],
-    "resolution": "A disputed mapping required joint approval, followed by a delayed refresh. The report reconciled in four working days against two planned.",
+    "resolution": "L1 confirmed that a saved status filter hid submitted visits and provided an approved source export for the review. The shared report incident remains open under MBK-RPT-318 with the report owner.",
     "lessons": [
-      "A technically valid import can still carry disputed business mappings.",
-      "A provisional discrepancy note is not acceptance of a reconciled report."
+      "Compare the report result with a read-only source export and the exact report parameters.",
+      "A preview can confirm a filter effect without authorising a shared report change.",
+      "Name the open incident, accountable report owner and next update when closing L1 intake."
     ],
     "artifacts": [
       {
-        "name": "Mapping version and acceptance log",
+        "name": "Report filter handoff checklist",
         "kind": "checklist",
-        "summary": "A technically valid import can still carry disputed business mappings. A provisional discrepancy note is not acceptance of a reconciled report."
+        "summary": "Records the report parameters, source comparison, preview result, business workaround, owner approval and next update time."
       }
     ]
   },
   {
     "id": "SUP-107",
-    "title": "Mobile updates stalled after a release changed a local cache",
+    "title": "Older mobile package hid new address districts",
     "type": "Mobile & release incidents",
     "client": {
-      "name": "Fenvori Fieldcare",
+      "name": "Pelvarin Merchants",
       "segment": "Mid-market",
-      "industry": "Field services"
+      "industry": "Wholesale"
     },
-    "request": "Since the Roamvelle 4.6 release, 18 field devices show yesterday’s task list although Taskmere has today’s assignments. We need current tasks for tomorrow’s visits. Some staff have unsent visit notes.",
+    "request": "Seventeen field phones cannot select the new districts when adding a shop. Office staff can see them. The company app catalogue says our phones are up to date; please sort this out before tomorrow's 10:00 enrolment visits.",
     "attributes": {
       "systems": [
         "Roamvelle",
+        "Listara",
         "Taskmere"
       ],
-      "volume": 18,
+      "volume": 17,
       "volumeUnit": "devices",
       "deadlineDays": 2,
       "tags": [
-        "mobile sync",
-        "release regression",
-        "cache",
-        "offline data",
-        "safe workaround"
+        "address reference data",
+        "older mobile build",
+        "package assignment",
+        "managed update"
       ]
     },
     "owner": "Sela Venn",
     "team": [
-      "Tavi Neral"
+      "Miri Solen",
+      "Luma Etrin",
+      "Jori Velun"
     ],
-    "opened": "2026-07-05",
-    "closed": "2026-07-06",
+    "opened": "2026-06-08",
+    "closed": "2026-06-09",
     "estimateDays": 2,
     "actualDays": 2,
     "outcome": "On time",
     "timeline": [
       {
-        "date": "2026-07-05",
+        "date": "2026-06-08",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "18 managed devices report stale assignments after 4.6. Six hold unsent visit notes. Asked staff to keep those devices intact and avoid clearing application storage."
+        "text": "At 08:15, captured the installed build from all seventeen phones before discussing reference-data repair. Every affected phone runs Roamvelle 7.3; the office comparison uses the approved 7.5 package."
       },
       {
-        "date": "2026-07-05",
-        "source": "chat",
-        "author": "Tavi Neral",
-        "text": "Taskmere assignment timestamps are current. A trial device without pending notes receives updates after the approved refresh-session step; this does not prove all devices are safe to reset."
+        "date": "2026-06-08",
+        "source": "note",
+        "author": "Luma Etrin",
+        "text": "Read-only catalogue checks confirm the districts exist and are active for the affected area. The newer package supports the revised address list; no source-data correction is currently justified."
       },
       {
-        "date": "2026-07-05",
+        "date": "2026-06-08",
+        "source": "note",
+        "author": "Miri Solen",
+        "text": "Taskmere's assignment view still points this device group to the older package. Its up-to-date label means the assigned version is installed, not that the group has the latest approved release."
+      },
+      {
+        "date": "2026-06-08",
         "source": "email",
-        "author": "Sela Venn",
-        "text": "Two devices were first counted as offline, but their clocks were one hour out. Corrected the evidence table; the stale task symptom remains on all 18."
+        "author": "Jori Velun",
+        "text": "At 13:00, Jori approved the release assignment correction, which the device team applied. Users confirmed queued work was submitted before the managed update; clearing application storage was unnecessary."
       },
       {
-        "date": "2026-07-05",
-        "source": "note",
-        "author": "Tavi Neral",
-        "text": "Release owner confirmed a cache marker regression and supplied a supported refresh procedure that preserves queued notes. L1 followed that approved procedure on two supervised devices."
-      },
-      {
-        "date": "2026-07-05",
+        "date": "2026-06-09",
         "source": "chat",
         "author": "Sela Venn",
-        "text": "Pilot notes arrived once each and assignments refreshed. Completed the remaining devices in batches with user confirmation; one field worker could only reconnect the next morning."
+        "text": "At 09:10, all seventeen devices reported build 7.5 and displayed the expected districts. Supervised users completed their genuine customer entries once; destination records were checked before any retry."
       },
       {
-        "date": "2026-07-06",
-        "source": "note",
-        "author": "Sela Venn",
-        "text": "All 18 task lists matched Taskmere and all six note queues were reconciled on day 2. Closed on time; a permanent release fix remains owned separately by delivery."
+        "date": "2026-06-09",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 09:25, field supervisors confirmed the devices were ready before tomorrow's 10:00 enrolment visits and accepted closure. Reopen if a current-build device lacks an active district after normal refresh."
       }
     ],
-    "resolution": "A release-owner-approved refresh restored task updates without deleting queued notes. All devices and pending notes were reconciled within two days.",
+    "resolution": "The device team corrected the approved package assignment. All seventeen phones received the supported build and users verified district selection and successful customer submission ahead of the stated deadline.",
     "lessons": [
-      "Check unsent work before any mobile reset.",
-      "Separate a verified support workaround from a permanent release fix."
+      "Record the installed build before investigating missing reference values.",
+      "An up-to-date label can refer to an outdated package assignment.",
+      "Preserve queued work and verify destination records before retrying customer creation."
     ],
     "artifacts": [
       {
-        "name": "Mobile queued-data safety checklist",
+        "name": "Mobile package and reference-data checklist",
         "kind": "checklist",
-        "summary": "Check unsent work before any mobile reset. Separate a verified support workaround from a permanent release fix."
+        "summary": "Tracks installed and assigned builds, active source values, update approval, queued-work safety and verified customer submission."
       }
     ]
   },
   {
     "id": "SUP-108",
-    "title": "Mobile release incident escalated with conflicting record revisions",
+    "title": "A damaged attachment crashed the inspection preview",
     "type": "Mobile & release incidents",
     "client": {
       "name": "Lurvane Inspections",
       "segment": "Enterprise",
       "industry": "Inspection services"
     },
-    "request": "Roamvelle stopped updating on 24 devices after the 4.7 release. Staff tried the old refresh step but some completed inspections are now pending twice. Can L1 restore this within one working day?",
+    "request": "The inspection screen closes whenever our team opens one particular photo from yesterday's visit. The rest of the inspection appears saved. Can someone help us submit the report before today's 17:00 client handoff?",
     "attributes": {
       "systems": [
         "Roamvelle",
-        "Taskmere"
+        "Flowmere"
       ],
-      "volume": 24,
+      "volume": 1,
       "volumeUnit": "devices",
       "deadlineDays": 1,
       "tags": [
-        "mobile sync",
-        "release regression",
-        "revision conflict",
-        "offline data",
-        "escalation"
+        "attachment preview crash",
+        "file integrity",
+        "preserve original",
+        "open incident"
       ]
     },
     "owner": "Miri Solen",
     "team": [
-      "Oren Talvi"
+      "Tavi Neral",
+      "Reni Uval",
+      "Jori Velun"
     ],
-    "opened": "2026-08-05",
-    "closed": "2026-08-06",
+    "opened": "2026-07-13",
+    "closed": "2026-07-14",
     "estimateDays": 1,
     "actualDays": 2,
     "outcome": "Escalated",
     "timeline": [
       {
-        "date": "2026-08-05",
+        "date": "2026-07-13",
         "source": "ticket",
         "author": "Miri Solen",
-        "text": "24 devices affected; eight show duplicate pending labels. Asked users to stop repeated refreshes and retain unsent records. No evidence yet that destination inspections are duplicated."
+        "text": "At 09:05, recorded device build, inspection reference and the 17:00 client handoff. The preview closes when one photo is opened; the inspection's text fields remain visible."
       },
       {
-        "date": "2026-08-05",
-        "source": "chat",
-        "author": "Oren Talvi",
-        "text": "Read-only traces show revision-conflict responses rather than a stale cache marker. The previous release workaround does not cover this response; halt its use."
+        "date": "2026-07-13",
+        "source": "note",
+        "author": "Tavi Neral",
+        "text": "The crash reproduces only when opening attachment IMG-K72; other photos and inspections open normally on the same device. Asked staff to preserve the original file and avoid repeated preview attempts."
       },
       {
-        "date": "2026-08-05",
+        "date": "2026-07-13",
+        "source": "note",
+        "author": "Miri Solen",
+        "text": "Read-only file details show IMG-K72 has a zero-byte size after transfer. This could indicate a damaged copy, but does not prove whether capture, transfer or preview caused the problem."
+      },
+      {
+        "date": "2026-07-13",
         "source": "email",
-        "author": "Miri Solen",
-        "text": "Supervisor supplied only 22 device ids. The other two are shared devices on a second shift; added them after the shift handoff without assuming they had no queued work."
+        "author": "Jori Velun",
+        "text": "At 11:00, Jori approved delivering the text portion by the 17:00 handoff with the photo marked pending. Reni Uval accepted the open client incident for technical review of the attachment path."
       },
       {
-        "date": "2026-08-05",
+        "date": "2026-07-13",
         "source": "note",
         "author": "Miri Solen",
-        "text": "Matched five inspection ids across device and server traces. Two have different server revisions; deleting local storage would destroy the only recorded offline edits."
+        "text": "Raised tracking reference MBK-MOB-427 with Reni and attached the build, file size, reproduction steps and inspection scope. No file was deleted, converted or replaced by L1."
       },
       {
-        "date": "2026-08-05",
-        "source": "chat",
-        "author": "Oren Talvi",
-        "text": "One-day window expired while the release owner reviewed merge behaviour. Sent revision ids, device times and pending counts; manual capture was approved by operations as a temporary business process."
-      },
-      {
-        "date": "2026-08-06",
-        "source": "note",
-        "author": "Miri Solen",
-        "text": "Day 2: delivery accepted the conflict pack. Escalated with all 24 devices still under investigation; neither a merge nor restoration was verified by L1."
+        "date": "2026-07-14",
+        "source": "email",
+        "author": "Tavi Neral",
+        "text": "At 10:00, Reni confirmed MBK-MOB-427 remains open and will update by 14:00. L1 closed intake at handoff; the original image and successful client submission remain unverified."
       }
     ],
-    "resolution": "L1 preserved queued work and escalated revision-conflict evidence. Delivery accepted ownership; no successful restoration is claimed.",
+    "resolution": "L1 isolated a crash tied to one zero-byte attachment copy and preserved the original evidence. The technical incident remains open under MBK-MOB-427; no repair or complete client submission is claimed.",
     "lessons": [
-      "A similar post-release symptom can have a different failure response.",
-      "Preserve offline revisions and report exactly what was verified at handoff."
+      "A reproducible single-file failure can narrow the scope without proving where the file became damaged.",
+      "Preserve original attachments until an authorised owner approves recovery or replacement.",
+      "Track an open incident by reference, owner and promised update when L1 intake closes."
     ],
     "artifacts": [
       {
-        "name": "Mobile revision-conflict evidence pack",
+        "name": "Attachment crash handoff checklist",
         "kind": "checklist",
-        "summary": "A similar post-release symptom can have a different failure response. Preserve offline revisions and report exactly what was verified at handoff."
+        "summary": "Records the affected file reference, observed size, reproduction scope, preserved evidence, business workaround, incident owner and next update."
       }
     ]
   },
   {
     "id": "SUP-109",
-    "title": "Recurring peak-hour slowness narrowed to an overlapping export",
+    "title": "Morning sessions failed after a client certificate expired",
     "type": "Performance & recurring incidents",
     "client": {
       "name": "Selvarin Operations",
-      "segment": "Mid-market",
-      "industry": "Shared services"
+      "segment": "Enterprise",
+      "industry": "Field operations"
     },
-    "request": "Flowmere slows every morning at 09:00 with about 160 active sessions. This is the third incident this week; yesterday’s restart only helped briefly. Please stabilise the morning window within three working days.",
+    "request": "About 145 people cannot start their morning shift in Roamvelle. It pauses after sign-in with a secure connection message. This has happened on three mornings, and tomorrow's 07:30 dispatch needs the latest assignments.",
     "attributes": {
       "systems": [
-        "Flowmere"
+        "Gatewill",
+        "Roamvelle",
+        "Taskmere"
       ],
-      "volume": 160,
+      "volume": 145,
       "volumeUnit": "sessions",
       "deadlineDays": 3,
       "tags": [
-        "peak slowness",
-        "recurring incident",
-        "export overlap",
-        "monitoring"
+        "expired certificate",
+        "secure connection",
+        "recurring morning incident",
+        "managed renewal"
       ]
     },
     "owner": "Tavi Neral",
     "team": [
-      "Sela Venn"
+      "Sela Venn",
+      "Reni Uval",
+      "Jori Velun"
     ],
-    "opened": "2026-09-05",
-    "closed": "2026-09-07",
-    "estimateDays": 3,
-    "actualDays": 3,
-    "outcome": "On time",
+    "opened": "2026-08-10",
+    "closed": "2026-08-13",
+    "estimateDays": 2,
+    "actualDays": 4,
+    "outcome": "Late",
     "timeline": [
       {
-        "date": "2026-09-05",
+        "date": "2026-08-10",
         "source": "ticket",
         "author": "Sela Venn",
-        "text": "Recorded three morning incident windows. Page loads rise from 3 to 28 seconds around 09:00 with roughly 160 sessions. The restart note has no before-and-after timings."
+        "text": "At 07:05, recorded 145 affected sessions and the 07:30 dispatch deadline. Users complete sign-in but receive a secure connection warning before assignments load."
       },
       {
-        "date": "2026-09-05",
-        "source": "email",
+        "date": "2026-08-10",
+        "source": "note",
         "author": "Tavi Neral",
-        "text": "Operations first blamed headcount, but the session count was similar on a quiet day. A newly scheduled bulk export overlaps the slow window on all three affected mornings."
+        "text": "The same message appears across territories and both managed network paths. Read-only status shows a client certificate reached its expiry date overnight; no device-level credential changes were attempted."
       },
       {
-        "date": "2026-09-05",
+        "date": "2026-08-11",
+        "source": "email",
+        "author": "Reni Uval",
+        "text": "The service owner confirmed the gateway certificate is expired and owns renewal under change MBK-CERT-518. Jori approved the business maintenance window; Reni separately approved the technical renewal plan."
+      },
+      {
+        "date": "2026-08-11",
         "source": "note",
         "author": "Sela Venn",
-        "text": "Read-only job history links the same export slot to queued requests. Correlation is evidence for a controlled trial, not proof of a capacity ceiling."
+        "text": "The 07:30 target has passed. Operations provided yesterday's approved assignment export as a temporary dispatch reference; the live application remains unavailable and the incident stays open."
       },
       {
-        "date": "2026-09-06",
+        "date": "2026-08-12",
         "source": "chat",
         "author": "Tavi Neral",
-        "text": "Job owner approved moving the export after the morning window for two days. No L1 server tuning or unapproved restarts were performed."
+        "text": "At 08:15, Reni confirmed certificate renewal and service restart completed under MBK-CERT-518. A small supervised group connected successfully; held broader closure for another morning window."
       },
       {
-        "date": "2026-09-06",
+        "date": "2026-08-13",
         "source": "email",
         "author": "Sela Venn",
-        "text": "First trial morning stayed between 3 and 5 seconds. One user still reported slowness at 08:20; recorded it separately because it falls outside the trial window."
-      },
-      {
-        "date": "2026-09-07",
-        "source": "note",
-        "author": "Tavi Neral",
-        "text": "Second trial morning also stayed under 5 seconds with comparable sessions. Operations accepted on day 3. Closed the recurring morning incident on time; capacity planning remains a separate question."
+        "text": "At 07:10, the next morning group connected and loaded current assignments. Operations accepted closure on day four, two days beyond estimate; the renewal was confirmed by the technical owner."
       }
     ],
-    "resolution": "An approved export reschedule was followed by two observed stable morning windows. Operations accepted the workaround within three days.",
+    "resolution": "The service owner renewed the expired gateway certificate under MBK-CERT-518. A supervised group and the following morning's broader sessions connected successfully; closure was late.",
     "lessons": [
-      "Compare workload and timings across repeated incidents.",
-      "One quiet window does not establish a universal capacity limit."
+      "Separate authentication success from the secure connection needed to load application data.",
+      "Check certificate status through authorised read-only service records before troubleshooting individual devices.",
+      "Record business approval for the maintenance window separately from technical approval of the renewal."
     ],
     "artifacts": [
       {
-        "name": "Recurring peak-window observation log",
+        "name": "Certificate renewal incident checklist",
         "kind": "checklist",
-        "summary": "Compare workload and timings across repeated incidents. One quiet window does not establish a universal capacity limit."
+        "summary": "Records affected session times, certificate status, business maintenance approval, technical change ownership, temporary operations plan and post-renewal checks."
       }
     ]
   },
   {
     "id": "SUP-110",
-    "title": "Recurring peak-hour delays persisted beyond the export workaround",
+    "title": "Several users were signed out after device clocks drifted",
     "type": "Performance & recurring incidents",
     "client": {
-      "name": "Varneli Assembly",
-      "segment": "Enterprise",
-      "industry": "Manufacturing operations"
+      "name": "Varneli Field Services",
+      "segment": "Mid-market",
+      "industry": "Field services"
     },
-    "request": "Flowmere has become slow at every shift change with about 230 sessions. We moved the bulk export after the last ticket, yet the delay is back. Please get the recurring problem under control within three working days.",
+    "request": "Several phones keep asking our team to sign in again during the afternoon round. This is happening on shared devices, but not every day. We changed the phones last month and would like it fixed before next week's route planning.",
     "attributes": {
       "systems": [
-        "Flowmere"
+        "Gatewill",
+        "Roamvelle"
       ],
-      "volume": 230,
-      "volumeUnit": "sessions",
-      "deadlineDays": 3,
+      "volume": 8,
+      "volumeUnit": "devices",
+      "deadlineDays": 5,
       "tags": [
-        "peak slowness",
-        "recurring incident",
-        "export overlap",
-        "query contention",
-        "approval delay"
+        "device clock",
+        "session expiry",
+        "shared devices",
+        "request withdrawn"
       ]
     },
     "owner": "Miri Solen",
     "team": [
-      "Oren Talvi"
+      "Sela Venn",
+      "Evin Nalore",
+      "Jori Velun"
     ],
-    "opened": "2026-10-05",
-    "closed": "2026-10-09",
-    "estimateDays": 3,
-    "actualDays": 5,
-    "outcome": "Late",
+    "opened": "2026-09-07",
+    "closed": "2026-09-09",
+    "estimateDays": 5,
+    "actualDays": 3,
+    "outcome": "Cancelled",
     "timeline": [
       {
-        "date": "2026-10-05",
+        "date": "2026-09-07",
         "source": "ticket",
-        "author": "Miri Solen",
-        "text": "Linked four previous tickets and captured the 07:30 shift window. Requests wait up to 41 seconds even though the export now runs at midday."
+        "author": "Sela Venn",
+        "text": "At 13:20, logged eight shared devices that prompt for sign-in again during afternoon use. The request is to resolve before next week's route planning; no user reported a lost submission."
       },
       {
-        "date": "2026-10-05",
-        "source": "chat",
-        "author": "Oren Talvi",
-        "text": "Confirmed the earlier workaround is still in place. Restarting or moving the export again would erase evidence without addressing the observed overlap."
-      },
-      {
-        "date": "2026-10-06",
+        "date": "2026-09-07",
         "source": "note",
         "author": "Miri Solen",
-        "text": "Specialist reviewed read-only traces and found a repeated summary query blocking the active queue. L1 provided timestamps and anonymised request ids; did not change query settings."
+        "text": "Read-only device status shows six affected phones have automatic time disabled and clocks drift by more than twelve minutes. Two unaffected phones have automatic time enabled."
       },
       {
-        "date": "2026-10-07",
+        "date": "2026-09-08",
+        "source": "chat",
+        "author": "Sela Venn",
+        "text": "A supervised user enabled automatic time on one approved test phone and completed a normal sign-in. This is a useful comparison, but the remaining devices were not changed without their shift leads."
+      },
+      {
+        "date": "2026-09-08",
         "source": "email",
-        "author": "Oren Talvi",
-        "text": "Day 3: proposed report scheduling change awaits the plant owner’s sign-off. The three-day target is missed; operations accepted a manual queue watch while awaiting the change."
+        "author": "Jori Velun",
+        "text": "At 15:00, the operations manager approved a guided clock check during shift handover. The business approver confirmed the change is within device policy; identity service does not need to reset credentials."
       },
       {
-        "date": "2026-10-08",
-        "source": "chat",
-        "author": "Miri Solen",
-        "text": "Day 4: owner approved staggering the summary job. Specialist applied it. First shift stayed under 6 seconds, but agreed to observe another shift before closure."
+        "date": "2026-09-09",
+        "source": "email",
+        "author": "Jori Velun",
+        "text": "At 09:15, the device team replaced four of the affected phones and the manager withdrew the remaining support request. No broader device adjustment was requested after the operational change."
       },
       {
-        "date": "2026-10-09",
+        "date": "2026-09-09",
         "source": "note",
         "author": "Miri Solen",
-        "text": "Day 5: second shift stayed under 6 seconds and operations accepted. Closed Late after five working days, two over plan; linked the previous tickets rather than treating this as a new isolated slowdown."
+        "text": "Closed Cancelled at 10:00 following the manager's withdrawal. The test phone remained usable, but the other affected devices were not all verified and complete restoration is not claimed."
       }
     ],
-    "resolution": "A specialist applied an approved schedule change after delayed approval. Two stable shifts were observed before closing late on day five.",
+    "resolution": "The operations manager withdrew the request after replacement of four devices and approved a guided clock check. L1 cancelled the remaining work; full restoration across all affected phones was not verified.",
     "lessons": [
-      "Check whether an earlier workaround still applies before repeating it.",
-      "Include approval and observation time when communicating restoration expectations."
+      "Device time can affect session behaviour, so capture clock status before resetting user credentials.",
+      "A successful test on one device does not establish that every shared device is corrected.",
+      "When the business withdraws work, document what was verified and what remains unknown."
     ],
     "artifacts": [
       {
-        "name": "Recurring incident and change handoff log",
+        "name": "Shared-device session checklist",
         "kind": "checklist",
-        "summary": "Check whether an earlier workaround still applies before repeating it. Include approval and observation time when communicating restoration expectations."
+        "summary": "Records device clock status, supervised comparison, business approval, operational changes and the unverified remainder at cancellation."
       }
     ]
   }

@@ -1,46 +1,47 @@
 [
   {
-    "label": "Order queue after an expired route",
-    "text": "84 accepted Ordelin orders are missing from Relaymere dispatch since the route authorisation expired. We need a safe approved replay with duplicate checks within two working days.",
+    "label": "Orders missing at dispatch",
+    "text": "Our Ordelin orders say sent, but the dispatch desk cannot see them in Ledgernest. Quite a few shops are affected this morning. Please get them through by tomorrow and tell us whether entering them again would cause problems.",
     "expectTop": [
       "SUP-101"
     ],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "New starters: sign-in works, role does not",
-    "text": "Twelve new starters authenticate through Gatewill but get access denied in Avelune Desk. Their approved scheduling role seems mapped to archive instead. Please restore the correct role today.",
+    "label": "New phones cannot approve sign-in",
+    "text": "Our depot team got replacement phones. Their passwords work, but the next screen still expects approval from the old phones. Everyone needs their usual Ledgernest access for tomorrow's stock check.",
     "expectTop": [
       "SUP-103"
     ],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "Mobile sync with a different response",
-    "text": "Roamvelle 4.8 devices show stale task lists after release. The response is an unknown sync error, not a confirmed cache marker or revision conflict. There are unsent notes. What evidence should L1 collect before any refresh?",
+    "label": "Approved prices seem to be missing",
+    "text": "We were told the new prices are approved, but our phones still show the old ones. The new list is meant to start the day after tomorrow. Can you check if it has arrived before we open orders?",
     "expectTop": [
-      "SUP-107",
-      "SUP-108"
-    ],
-    "expectVerdict": "partial precedent"
-  },
-  {
-    "label": "Same peak symptom, earlier workaround failed",
-    "text": "Flowmere is slow at shift change with 230 sessions even though the bulk export has already moved to midday. The repeated summary query overlaps the queue. We have three working days to arrange a controlled change and observe it.",
-    "expectTop": [
-      "SUP-110"
+      "SUP-105"
     ],
     "expectVerdict": "strong precedent"
   },
   {
-    "label": "Similar totals, unrelated business decision",
-    "text": "Ledgernest and Listara totals disagree, but every row reconciles and no catalogue import changed. We need someone to decide a new revenue recognition policy and approve revised accounting rules.",
-    "expectTop": [],
-    "expectVerdict": "no precedent"
+    "label": "New districts missing on field phones",
+    "text": "The office can select the new districts when adding shops, but our field phones cannot. The company catalogue says we are up to date, although the phones show an older Roamvelle version. We have enrolment visits tomorrow.",
+    "expectTop": [
+      "SUP-107"
+    ],
+    "expectVerdict": "strong precedent"
   },
   {
-    "label": "Outside L1: build a public campaign site",
-    "text": "Please design and build a new public campaign website with original illustrations and event booking pages for a fictional arts cooperative. This is a new delivery project, not an incident in an existing application.",
+    "label": "Completed visits missing from a report",
+    "text": "Our supervisor report is missing today's visits, but the office page shows that some of them were received. We have not changed the app, and nobody has checked the report filters yet. Could someone compare the two before tomorrow's review?",
+    "expectTop": [
+      "SUP-106"
+    ],
+    "expectVerdict": "strong precedent"
+  },
+  {
+    "label": "Build a new demand-planning product",
+    "text": "Please design and build a new tool that predicts next month's demand and recommends how much stock each depot should buy. We need a new forecasting method and purchasing rules; our existing apps are working normally.",
     "expectTop": [],
     "expectVerdict": "no precedent"
   }
