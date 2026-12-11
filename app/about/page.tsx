@@ -107,9 +107,17 @@ export default async function About({
         className="technical"
       >
         <p>
-          Search combines meaning (45%), words (20%) and structured fields
-          (35%), with a bounded feedback adjustment. Existing score thresholds
-          label close, partial or absent matches.
+          Search combines meaning (45%), keywords (20%) and structured work
+          details (35%). Feedback can adjust the combined score by up to ±0.12.
+          Labels use this final score, not meaning alone: strong match at 0.60
+          or above, some overlap from 0.42 to below 0.60, no similar case below
+          0.42. This is a ranking score, not a confidence percentage.
+        </p>
+        <p>
+          I chose these weights and thresholds for the demo and checked them
+          only on invented examples. Before real use, validate and tune them
+          using company cases reviewed by domain experts. Recheck when the
+          data, AI model or scoring method changes.
         </p>
         <p>
           AI reads the request and may suggest questions based on notes from
