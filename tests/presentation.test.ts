@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 // @ts-expect-error Plain Node script shared with the production build guard.
 import * as colorGuard from "../scripts/check-colors.mjs";
 import {
+  addToReply,
   decisionCopy,
   draftReply,
   exampleDescription,
@@ -171,4 +172,12 @@ test("match explanations and difficult support examples remain honest", () => {
       /reject|no match|unrelated result/i,
     );
   }
+});
+
+test("adding an AI question puts it after the checklist, keeps edits and never duplicates", () => {
+  const draft = "Hi\n\nPlease confirm:\n\n- One\n- Two (edited)\n\nThanks";
+  const once = addToReply(draft, "Can you export in UTF-8?");
+  assert.equal(once, "Hi\n\nPlease confirm:\n\n- One\n- Two (edited)\n- Can you export in UTF-8?\n\nThanks");
+  assert.equal(addToReply(once, "Can you export in UTF-8?"), once);
+  assert.equal(addToReply("Just text", "Q?"), "Just text\n\n- Q?");
 });

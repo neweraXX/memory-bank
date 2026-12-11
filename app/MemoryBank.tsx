@@ -81,6 +81,7 @@ export default function MemoryBank({
     null,
   );
   const [votes, setVotes] = useState<Record<string, boolean>>({});
+  const [addedQuestions, setAddedQuestions] = useState<string[]>([]);
   const pendingVotes = useRef(new Set<string>());
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [voteMessages, setVoteMessages] = useState<Record<string, string>>({});
@@ -112,6 +113,7 @@ export default function MemoryBank({
     setResult(null);
     setError("");
     setVotes({});
+    setAddedQuestions([]);
     setVoteMessages({});
     setTab("Timeline");
     try {
@@ -314,6 +316,7 @@ export default function MemoryBank({
     if (busy) return;
     setResult(null);
     setError("");
+    setAddedQuestions([]);
     if (clear) setText("");
     requestFocus.current = true;
   }
@@ -645,7 +648,7 @@ export default function MemoryBank({
                   </section>
                   <section className="confirm-section ai-section card" aria-labelledby="ai-questions-title">
                     <div className="section-heading">
-                      <h2 id="ai-questions-title"><Icon name="note" className="section-icon" />AI suggested questions (check before asking)</h2>
+                      <h2 id="ai-questions-title"><Icon name="note" className="section-icon" />AI suggested questions (check the note, then add)</h2>
                       <span className="badge ai-badge">Written by AI</span>
                     </div>
                     {result.suggestedQuestions.length ? (
@@ -660,14 +663,24 @@ export default function MemoryBank({
                                 <p className="small source-meta">Copied from {caseLabel(sourceCase!.id)} · {niceDate(note.date)} · {note.author}</p>
                                 <p>{note.text}</p>
                               </blockquote>
-                              <div className="source-links">{sourceButton(note.id)}</div>
+                              <div className="source-links">
+                                {sourceButton(note.id)}
+                                <button
+                                  type="button"
+                                  className="chip add-reply"
+                                  disabled={addedQuestions.includes(suggestion.question)}
+                                  onClick={() => setAddedQuestions((list) => list.includes(suggestion.question) ? list : [...list, suggestion.question])}
+                                >
+                                  {addedQuestions.includes(suggestion.question) ? "Added to reply" : "Add to reply"}
+                                </button>
+                              </div>
                             </li>
                           ) : null;
                         })}
                       </ul>
                     ) : <p className="small muted">No AI question suggestions are available.</p>}
                   </section>
-                  <ClientReply key={text} text={draftReply(result, closest, text)} />
+                  <ClientReply key={text} text={draftReply(result, closest, text)} added={addedQuestions} />
                 </div>
                 <aside className="similarity-section card">
                   <h2><Icon name="compare" className="section-icon" />Why this case looks similar</h2>

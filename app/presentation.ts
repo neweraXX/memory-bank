@@ -14,6 +14,19 @@ export function draftReply(result: AnalyzeResult, closestCase?: PastCase, reques
   ].join("\n\n");
 }
 
+// Adds a question the person chose to the draft, after the last checklist line.
+// Keeps the person's own edits; does nothing if the question is already there.
+export function addToReply(draft: string, question: string): string {
+  const q = question.trim();
+  if (!q || draft.includes(q)) return draft;
+  const lines = draft.split("\n");
+  let last = -1;
+  lines.forEach((line, i) => { if (line.startsWith("- ")) last = i; });
+  if (last === -1) return `${draft.trimEnd()}\n\n- ${q}`;
+  lines.splice(last + 1, 0, `- ${q}`);
+  return lines.join("\n");
+}
+
 // Presentation only: never changes the verdict, ranking or briefing.
 export function decisionCopy(result: AnalyzeResult, closest?: PastCase, requestText = "") {
   const { verdict } = result.briefing;

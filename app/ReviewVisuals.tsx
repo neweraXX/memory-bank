@@ -1,14 +1,23 @@
 "use client";
 
 import { caseLabel } from "@/lib/labels.ts";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AnalyzeResult, PastCase } from "@/lib/types.ts";
 import { Icon, niceDate } from "./ui.tsx";
 import { RequestLoader } from "./Interactions.tsx";
+import { addToReply } from "./presentation.ts";
 
-export function ClientReply({ text }: { text: string }) {
+export function ClientReply({ text, added = [] }: { text: string; added?: string[] }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(text);
+  const inserted = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = added.filter((q) => !inserted.current.has(q));
+    if (!fresh.length) return;
+    fresh.forEach((q) => inserted.current.add(q));
+    setDraft((d) => fresh.reduce(addToReply, d));
+    setStatus("Question added to the draft");
+  }, [added]);
   const [status, setStatus] = useState("");
   async function copy() {
     try {
